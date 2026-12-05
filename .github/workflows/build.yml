@@ -27,7 +27,11 @@ jobs:
           - {config: RelWithDebInfo, crt: MD, debug: false}
           - {config: Debug, crt: MDd, debug: true}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - name: Download sources
+        run: |
+          curl.exe --fail --location --retry 3 "https://github.com/$env:GITHUB_REPOSITORY/archive/$env:GITHUB_SHA.tar.gz" -o "$env:RUNNER_TEMP/source.tar.gz"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          tar -xf "$env:RUNNER_TEMP/source.tar.gz" --strip-components=1 -C "$env:GITHUB_WORKSPACE"
       - uses: actions/cache@v6.1.0
         with:
           path: build/nabla
