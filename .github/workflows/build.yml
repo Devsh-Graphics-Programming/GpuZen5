@@ -1,0 +1,43 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Windows x64 · ${{ matrix.config }} ${{ matrix.crt }} (VS 2026)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {config: Release, crt: MD, debug: false}
+          - {config: Debug, crt: MD, debug: false}
+          - {config: RelWithDebInfo, crt: MD, debug: false}
+          - {config: Debug, crt: MDd, debug: true}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/cache@v6.1.0
+        with:
+          path: build/_deps/nabla_release-tmp/*.zip
+          key: nabla-windows-x64-release-${{ hashFiles('cmake/setup.cmake') }}
+          restore-keys: nabla-windows-x64-release-
+      - uses: actions/cache@v6.1.0
+        if: matrix.debug
+        with:
+          path: build/_deps/nabla_debug-tmp/*.zip
+          key: nabla-windows-x64-debug-${{ hashFiles('cmake/setup.cmake') }}
+          restore-keys: nabla-windows-x64-debug-
+      - run: cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DENABLE_DEBUG=${{ matrix.debug }}
+      - run: cmake --build build --config ${{ matrix.config }} --parallel
