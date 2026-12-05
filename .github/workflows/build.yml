@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Windows x64 · ${{ matrix.config }} ${{ matrix.crt }} (VS 2026)
+    name: Windows x64 · ${{ matrix.config }} ${{ matrix.crt }} (Ninja Multi-Config, MSVC)
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:
@@ -36,8 +36,12 @@ jobs:
         with:
           path: build/nabla
           key: nabla-sdk-windows-x64-${{ matrix.debug }}-${{ hashFiles('cmake/setup.cmake') }}
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
       - uses: ./.github/actions/setup-ccache
         with:
-          key: ${{ matrix.config }}-${{ matrix.crt }}
-      - run: cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DENABLE_DEBUG=${{ matrix.debug }} -DNABLA_FIND_PACKAGE_VERBOSE=ON -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
-      - run: cmake --build build --config ${{ matrix.config }} --parallel -- "/p:CLToolPath=$env:CCACHE_CL_TOOL_PATH" /p:UseMultiToolTask=true
+          key: ${{ matrix.config }}-${{ matrix.crt }}-${{ hashFiles('cmake/setup.cmake') }}
+      - run: cmake -S . -B build -G "Ninja Multi-Config" "-DCMAKE_CXX_COMPILER=$env:VCToolsInstallDir/bin/Hostx64/x64/cl.exe" -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DENABLE_DEBUG=${{ matrix.debug }} -DNABLA_FIND_PACKAGE_VERBOSE=ON -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
+      - run: cmake --build build --config ${{ matrix.config }} --parallel
