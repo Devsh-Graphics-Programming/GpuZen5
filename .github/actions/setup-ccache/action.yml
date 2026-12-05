@@ -17,7 +17,7 @@ runs:
         $toolsDir = "$env:RUNNER_TEMP/$archive"
         $toolsDir >> $env:GITHUB_PATH
         @(
-          "CCACHE_DIR=$env:GITHUB_WORKSPACE/../ccache"
+          "CCACHE_DIR=$([IO.Path]::GetFullPath("$env:GITHUB_WORKSPACE/../ccache"))"
           "CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime"
           "CCACHE_CL_TOOL_PATH=$toolsDir/"
         ) >> $env:GITHUB_ENV
