@@ -40,8 +40,9 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      - uses: ./.github/actions/setup-ccache
+      - uses: Devsh-Graphics-Programming/setup-ccache@v1.0.0
         with:
+          pch: true
           key: ${{ matrix.config }}-${{ matrix.crt }}-${{ hashFiles('cmake/setup.cmake') }}
       - uses: Devsh-Graphics-Programming/cmake-configure-cache@v1
         with:
