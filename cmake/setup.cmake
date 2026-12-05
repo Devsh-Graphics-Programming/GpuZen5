@@ -18,17 +18,17 @@ set(_sha_Debug 1e361e5311c613c86e85d4d61f3ea0bba8e7f8daaabdd02f707e3c4434fe49d4)
 include(FetchContent)
 string(MD5 _package_id "${_configs};${_sha_Release};${_sha_Debug}") # new hashes or variants get a fresh package directory
 set(_package "${CMAKE_BINARY_DIR}/nabla/${_package_id}")
-foreach(_config IN LISTS _configs)
-    message(STATUS "Nabla ${_config}: ${_release}")
-    string(TOLOWER "nabla_${_config}" _name)
-    FetchContent_Declare(${_name} URL "${_url}/nabla-gpu-zen-windows-x64-${_config}.zip"
-        URL_HASH "SHA256=${_sha_${_config}}")
-    FetchContent_MakeAvailable(${_name})
-    if(NOT EXISTS "${_package}/.complete")
-        file(COPY "${${_name}_SOURCE_DIR}/" DESTINATION "${_package}") # merge once per hash/variant set
-    endif()
-endforeach()
-file(TOUCH "${_package}/.complete")
+if(NOT EXISTS "${_package}/.complete") # restored SDK skips download, extraction and copying
+    foreach(_config IN LISTS _configs)
+        message(STATUS "Nabla ${_config}: ${_release}")
+        string(TOLOWER "nabla_${_config}" _name)
+        FetchContent_Declare(${_name} URL "${_url}/nabla-gpu-zen-windows-x64-${_config}.zip"
+            URL_HASH "SHA256=${_sha_${_config}}")
+        FetchContent_MakeAvailable(${_name})
+        file(COPY "${${_name}_SOURCE_DIR}/" DESTINATION "${_package}")
+    endforeach()
+    file(TOUCH "${_package}/.complete")
+endif()
 set(Nabla_DIR "${_package}/cmake")
 find_package(Nabla CONFIG REQUIRED COMPONENTS Core NSC NO_DEFAULT_PATH)
 

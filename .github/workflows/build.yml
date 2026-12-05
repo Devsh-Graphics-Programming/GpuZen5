@@ -30,14 +30,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/cache@v6.1.0
         with:
-          path: build/_deps/nabla_release-tmp/*.zip
-          key: nabla-windows-x64-release-${{ hashFiles('cmake/setup.cmake') }}
-          restore-keys: nabla-windows-x64-release-
-      - uses: actions/cache@v6.1.0
-        if: matrix.debug
-        with:
-          path: build/_deps/nabla_debug-tmp/*.zip
-          key: nabla-windows-x64-debug-${{ hashFiles('cmake/setup.cmake') }}
-          restore-keys: nabla-windows-x64-debug-
+          path: build/nabla
+          key: nabla-sdk-windows-x64-${{ matrix.debug }}-${{ hashFiles('cmake/setup.cmake') }}
       - run: cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DENABLE_DEBUG=${{ matrix.debug }} -DNABLA_FIND_PACKAGE_VERBOSE=ON
       - run: cmake --build build --config ${{ matrix.config }} --parallel
