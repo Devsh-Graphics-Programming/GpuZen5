@@ -40,7 +40,7 @@ jobs:
       - uses: Devsh-Graphics-Programming/setup-ccache@v1.0.0
         with:
           pch: true
-          key: ${{ matrix.variant.config }}-${{ matrix.variant.crt }}-${{ hashFiles('cmake/setup.cmake') }}
+          key: ${{ matrix.generator }}-${{ matrix.variant.config }}-${{ matrix.variant.crt }}-${{ hashFiles('cmake/setup.cmake') }}
       - uses: Devsh-Graphics-Programming/cmake-configure-cache@v1
         with:
           key: ${{ matrix.generator }}-${{ matrix.variant.crt }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', '.github/workflows/build.yml') }}
