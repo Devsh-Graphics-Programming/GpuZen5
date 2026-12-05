@@ -14,10 +14,10 @@ if(ENABLE_DEBUG)
     set(_debug_runtime Debug)
 endif()
 
-set(_release gpu-zen-2026-12-05.1)
+set(_release gpu-zen-2026-12-05.2)
 set(_url "https://github.com/Devsh-Graphics-Programming/Nabla/releases/download/${_release}")
-set(_sha_Release 46628e84656f96b27080d4af018499c6a1624205698196c66e4ea069d36973d3)
-set(_sha_Debug 1e361e5311c613c86e85d4d61f3ea0bba8e7f8daaabdd02f707e3c4434fe49d4)
+set(_sha_Release 089d7d9448fb2626727c25d00ef38879dad889b3f01ccdf5a1bab508eb96e6f6)
+set(_sha_Debug a0260d935abc074060be31cc2e07db50ac0e27bf266b1b23605ff50f62f49d2b)
 include(FetchContent)
 string(MD5 _package_id "${_configs};${_sha_Release};${_sha_Debug}") # new hashes or variants get a fresh package directory
 set(_package "${CMAKE_BINARY_DIR}/nabla/${_package_id}")
@@ -25,7 +25,7 @@ if(NOT EXISTS "${_package}/.complete") # restored SDK skips download, extraction
     foreach(_config IN LISTS _configs)
         message(STATUS "Nabla ${_config}: ${_release}")
         string(TOLOWER "nabla_${_config}" _name)
-        FetchContent_Declare(${_name} URL "${_url}/nabla-gpu-zen-windows-x64-${_config}.zip"
+        FetchContent_Declare(${_name} URL "${_url}/nabla-windows-17.13.6-msvc-${_config}-sdk.zip"
             URL_HASH "SHA256=${_sha_${_config}}")
         FetchContent_MakeAvailable(${_name})
         file(COPY "${${_name}_SOURCE_DIR}/" DESTINATION "${_package}")
