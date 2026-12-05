@@ -39,5 +39,5 @@ jobs:
           path: build/_deps/nabla_debug-tmp/*.zip
           key: nabla-windows-x64-debug-${{ hashFiles('cmake/setup.cmake') }}
           restore-keys: nabla-windows-x64-debug-
-      - run: cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DENABLE_DEBUG=${{ matrix.debug }}
+      - run: cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DENABLE_DEBUG=${{ matrix.debug }} -DNABLA_FIND_PACKAGE_VERBOSE=ON
       - run: cmake --build build --config ${{ matrix.config }} --parallel
