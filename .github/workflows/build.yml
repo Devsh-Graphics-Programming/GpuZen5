@@ -43,6 +43,14 @@ jobs:
       - uses: ./.github/actions/setup-ccache
         with:
           key: ${{ matrix.config }}-${{ matrix.crt }}-${{ hashFiles('cmake/setup.cmake') }}
+      - uses: Devsh-Graphics-Programming/cmake-configure-cache@v1
+        with:
+          key: ${{ matrix.crt }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', '.github/workflows/build.yml') }}
+          tools: |
+            ninja
+            ccache
+            ${{ env.VCToolsInstallDir }}bin/Hostx64/x64/cl.exe
+            ${{ env.VCToolsInstallDir }}bin/Hostx64/x64/link.exe
       - run: cmake -S . -B build -G "Ninja Multi-Config" "-DCMAKE_CXX_COMPILER=$env:VCToolsInstallDir/bin/Hostx64/x64/cl.exe" -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DENABLE_DEBUG=${{ matrix.debug }} -DNABLA_FIND_PACKAGE_VERBOSE=ON -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded --profiling-format=google-trace --profiling-output=cmake-profile.json
       - run: cmake --build build --config ${{ matrix.config }} --parallel
       - uses: actions/upload-artifact@v7
