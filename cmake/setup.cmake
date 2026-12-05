@@ -1,5 +1,8 @@
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF) # no c++ modules here, skip scanning
+if(MSVC AND CMAKE_GENERATOR MATCHES "^Visual Studio")
+    add_compile_options(/MP) # compile source files in parallel within each vs project
+endif()
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin>") # the genex stops vs from adding Debug/Release subdirs
 option(ENABLE_DEBUG "Use Debug Nabla for Debug builds" OFF) # default downloads only Release /MD and maps all configs to it, enable Debug /MDd only when needed
 set(CMAKE_CONFIGURATION_TYPES Debug Release RelWithDebInfo)
