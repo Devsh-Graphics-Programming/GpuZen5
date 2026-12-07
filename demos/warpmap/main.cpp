@@ -1,5 +1,6 @@
 #include "nabla.h"
 #include "nbl/application_templates/BasicMultiQueueApplication.hpp"
+#include "ZenBuiltinResourcesApplication.hpp"
 #include "nbl/video/surface/CSurfaceVulkan.h"
 #include "nbl/video/utilities/CSimpleResizeSurface.h"
 #include "nbl/video/utilities/CDefaultSwapchainFramebuffers.h"
@@ -10,7 +11,6 @@
 #include "imgui/imgui.h"
 
 #include "warpmap/keys.hpp"
-#include "warpmap/builtin/CArchive.h"
 
 #include <chrono>
 #include <filesystem>
@@ -149,9 +149,10 @@ private:
 	std::vector<SChannel<SKeyboardEvent, IKeyboardEventChannel>> m_keyboards;
 };
 
-class WarpMapApp final : public application_templates::BasicMultiQueueApplication
+class WarpMapApp final : public application_templates::BasicMultiQueueApplication, public zen::ZenBuiltinResourcesApplication
 {
 	using base_t = application_templates::BasicMultiQueueApplication;
+	using asset_base_t = zen::ZenBuiltinResourcesApplication;
 	using surface_t = CSimpleResizeSurface<CUIFramebuffers>;
 	using ui_t = nbl::ext::imgui::UI;
 
@@ -160,11 +161,14 @@ class WarpMapApp final : public application_templates::BasicMultiQueueApplicatio
 	constexpr static inline E_FORMAT RenderFormat = EF_R16G16B16A16_SFLOAT;
 
 public:
-	using base_t::base_t;
+	WarpMapApp(const path& _localInputCWD, const path& _localOutputCWD, const path& _sharedInputCWD, const path& _sharedOutputCWD) :
+		system::IApplicationFramework(_localInputCWD, _localOutputCWD, _sharedInputCWD, _sharedOutputCWD) {}
 
 	bool onAppInitialized(smart_refctd_ptr<ISystem>&& system) override
 	{
-		if (!base_t::onAppInitialized(std::move(system)))
+		if (!base_t::onAppInitialized(smart_refctd_ptr(system)))
+			return false;
+		if (!asset_base_t::onAppInitialized(std::move(system)))
 			return false;
 
 		m_queue = getGraphicsQueue();
@@ -179,13 +183,11 @@ public:
 		if (!renderpass || !m_surface->init(m_queue, std::move(scResources), swapchainParams.sharedParams))
 			return logFail("Could not initialize the surface!");
 
-		m_assetMgr = make_smart_refctd_ptr<IAssetManager>(smart_refctd_ptr(m_system));
-
 		if (!createComputePipeline())
 			return false;
 		if (!createStorageImage())
 			return false;
-		if (!loadEnvMap(WARPMAP_ASSET_DIR "/envmap_2.exr"))
+		if (!loadEnvMap(resourcePath("envmap_2.exr")))
 			return false;
 		if (!createUI(renderpass))
 			return false;
@@ -349,7 +351,6 @@ public:
 			m_device->waitIdle();
 		m_uiDescriptorSet = nullptr;
 		m_ui = nullptr;
-		m_assetMgr = nullptr;
 		m_cmdbuf = nullptr;
 		m_frameSemaphore = nullptr;
 		m_descriptorSet = nullptr;
@@ -421,24 +422,14 @@ private:
 
 	bool createComputePipeline()
 	{
-		auto archive = make_smart_refctd_ptr<warpmap::builtin::CArchive>(smart_refctd_ptr(m_logger));
 		const auto key = warpmap::builtin::get_spirv_key<"envmap.comp">(m_device.get());
-		auto file = archive->getFile(key, IFileBase::ECF_READ, "");
-		if (!file)
-			return logFail("Could not find embedded shader \"%s\"!", key.c_str());
-
-		ICPUBuffer::SCreationParams bufParams = {};
-		bufParams.size = file->getSize();
-		auto spirv = ICPUBuffer::create(std::move(bufParams));
-		if (!spirv)
-			return logFail("Could not allocate memory for the shader SPIR-V!");
-		{
-			IFile::success_t success;
-			file->read(success, spirv->getPointer(), 0, file->getSize());
-			if (!success)
-				return logFail("Could not read the shader SPIR-V!");
-		}
-		auto shader = make_smart_refctd_ptr<IShader>(std::move(spirv), IShader::E_CONTENT_TYPE::ECT_SPIRV, std::string(key));
+		const auto bundle = m_assetMgr->getAsset(key.c_str(), shaderLoadParams());
+		const auto contents = bundle.getContents();
+		if (contents.empty())
+			return logFail("Could not load shader \"%s\"!", key.c_str());
+		auto shader = IAsset::castDown<IShader>(contents[0]);
+		if (!shader)
+			return logFail("\"%s\" is not a shader!", key.c_str());
 
 		const IGPUDescriptorSetLayout::SBinding bindings[] = {
 			{
@@ -514,17 +505,17 @@ private:
 		return true;
 	}
 
-	bool loadEnvMap(const std::string& path)
+	bool loadEnvMap(const system::path& path)
 	{
 		IAssetLoader::SAssetLoadParams loadParams = {};
 		loadParams.logger = m_logger.get();
-		const auto bundle = m_assetMgr->getAsset(path, loadParams);
+		const auto bundle = m_assetMgr->getAsset(path.string(), loadParams);
 		const auto contents = bundle.getContents();
 		if (contents.empty() || bundle.getAssetType() != IAsset::ET_IMAGE)
-			return logFail("Could not load the environment map \"%s\"!", path.c_str());
+			return logFail("Could not load the environment map \"%s\"!", path.string().c_str());
 		const auto cpuImage = IAsset::castDown<ICPUImage>(contents[0]);
 		const auto& cpuParams = cpuImage->getCreationParameters();
-		m_logger->log("Loaded \"%s\": %ux%u, E_FORMAT %u", ILogger::ELL_INFO, path.c_str(), cpuParams.extent.width, cpuParams.extent.height, static_cast<uint32_t>(cpuParams.format));
+		m_logger->log("Loaded \"%s\": %ux%u, E_FORMAT %u", ILogger::ELL_INFO, path.string().c_str(), cpuParams.extent.width, cpuParams.extent.height, static_cast<uint32_t>(cpuParams.format));
 
 		constexpr E_FORMAT EnvMapFormat = EF_R32G32B32A32_SFLOAT;
 		{
@@ -597,7 +588,7 @@ private:
 		if (!m_device->updateDescriptorSets({ &write,1 }, {}))
 			return logFail("Could not write the environment map descriptor!");
 
-		m_envMapName = std::filesystem::path(path).filename().string();
+		m_envMapName = path.filename().string();
 		return true;
 	}
 
@@ -669,7 +660,6 @@ private:
 	smart_refctd_ptr<IGPUImage> m_envMap;
 	std::string m_envMapName;
 
-	smart_refctd_ptr<IAssetManager> m_assetMgr;
 	smart_refctd_ptr<ui_t> m_ui;
 	smart_refctd_ptr<IGPUDescriptorSet> m_uiDescriptorSet;
 	std::vector<SMouseEvent> m_mouseEvents;
