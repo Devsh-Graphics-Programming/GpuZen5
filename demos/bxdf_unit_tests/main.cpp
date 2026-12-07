@@ -79,10 +79,10 @@ public:
         if (!asset_base_t::onAppInitialized(std::move(system)))
             return false;
 
-        std::ifstream f("../app_resources/config.json");
+        std::ifstream f("app_resources/config.json");
         if (f.fail())
         {
-            m_logger->log("could not open config file", ILogger::ELL_ERROR);
+            m_logger->log("Could not open config file", ILogger::ELL_ERROR);
             return false;
         }
         try
@@ -91,12 +91,15 @@ public:
         }
         catch (::json::parse_error& ex)
         {
-            m_logger->log("parse_error.%d failed to parse config file at byte %u: %s", ILogger::ELL_ERROR, ex.id, ex.byte, ex.what());
+            m_logger->log("Parse_error.%d failed to parse config file at byte %u: %s", ILogger::ELL_ERROR, ex.id, ex.byte, ex.what());
             return false;
         }
 
         // test compile with dxc
         {
+            smart_refctd_ptr<system::IFileArchive> shaderResourceArch = make_smart_refctd_ptr<system::CMountDirectoryArchive>(SHADER_ROOT, smart_refctd_ptr(m_logger), m_system.get());
+        	m_system->mount(std::move(shaderResourceArch), "app_resources");
+
             IAssetLoader::SAssetLoadParams lp = {};
             lp.logger = m_logger.get();
             lp.workingDirectory = "app_resources"; // virtual root
@@ -111,7 +114,7 @@ public:
             auto shader = IAsset::castDown<IShader>(assets[0]);
 
             if (!shader)
-                m_logger->log("compile shader test failed!", ILogger::ELL_ERROR);
+                m_logger->log("Compile shader test failed!", ILogger::ELL_ERROR);
         }
 
         // test concepts, not comprehensive

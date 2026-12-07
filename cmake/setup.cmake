@@ -25,5 +25,5 @@ function(nabla_add_example target) # keep it simple, name + sources and project-
     add_executable(${target} ${ARGN})
     target_link_libraries(${target} PRIVATE Nabla::Nabla)
     target_precompile_headers(${target} REUSE_FROM nabla_pch) # reuse the heavy pch across the zen examples
-    set_target_properties(${target} PROPERTIES DEBUG_POSTFIX _d RELWITHDEBINFO_POSTFIX _rwdi) # same bin directory, different names per config
+    set_target_properties(${target} PROPERTIES DEBUG_POSTFIX _d RELWITHDEBINFO_POSTFIX _rwdi VS_DEBUGGER_WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}) # same bin directory, different names per config
 endfunction()
