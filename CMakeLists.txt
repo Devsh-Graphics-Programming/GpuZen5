@@ -8,7 +8,7 @@ project(GpuZen LANGUAGES CXX)
 # end of cmake/setup.cmake
 include(cmake/setup.cmake)
 
-nabla_add_example(warpmap_example warpmap_example/main.cpp)
+add_subdirectory(demos)
 
 #[==[
 # add your zen examples in subdirectories, just pass their sources below
