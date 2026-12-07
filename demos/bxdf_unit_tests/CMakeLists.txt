@@ -25,11 +25,3 @@ NBL_CREATE_NSC_COMPILE_RULES(
   COMMON_OPTIONS -I "${CMAKE_CURRENT_SOURCE_DIR}/app_resources"
   INPUTS ${JSON}
 )
-
-NBL_CREATE_RESOURCE_ARCHIVE(
-    TARGET bxdf_unit_tests_shader_archive
-    LINK_TO bxdf_unit_tests
-    BIND "${CMAKE_BINARY_DIR}/bin/app_resources/bxdf_unit_tests/shaders"
-    NAMESPACE bxdf_unit_tests::builtin
-    BUILTINS ${KEYS}
-)

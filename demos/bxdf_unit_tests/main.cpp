@@ -8,7 +8,6 @@
 #include "ZenBuiltinResourcesApplication.hpp"
 
 #include "bxdf_unit_tests/keys.hpp"
-#include "bxdf_unit_tests/builtin/CArchive.h"
 
 using namespace nbl;
 using namespace core;
@@ -81,7 +80,7 @@ public:
         if (!asset_base_t::onAppInitialized(std::move(system)))
             return false;
 
-        std::ifstream f("app_resources/config.json");
+        std::ifstream f(resourcePath("config.json"));
         if (f.fail())
             return logFail("Could not open config file");
 
@@ -96,9 +95,7 @@ public:
 
         // test compile with dxc
         {
-            IAssetLoader::SAssetLoadParams lp = {};
-            lp.logger = m_logger.get();
-            lp.workingDirectory = "app_resources"; // virtual root
+            auto lp = shaderLoadParams();
             auto key = bxdf_unit_tests::builtin::get_spirv_key<"shader">(m_device.get());
             auto bundle = m_assetMgr->getAsset(key.c_str(), lp);
 

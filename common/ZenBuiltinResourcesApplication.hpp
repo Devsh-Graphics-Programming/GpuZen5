@@ -22,19 +22,24 @@ class ZenBuiltinResourcesApplication : public virtual nbl::application_templates
 		// need this one for skipping passing all args into ApplicationFramework
 		ZenBuiltinResourcesApplication() = default;
 
-		virtual bool onAppInitialized(nbl::core::smart_refctd_ptr<nbl::system::ISystem>&& system) override
-		{
-			if (!base_t::onAppInitialized(std::move(system)))
-				return false;
+        const nbl::system::path resourceRoot = nbl::system::executableDirectory() / "app_resources" / ZEN_DEMO_NAME;
 
+        auto resourcePath(const nbl::system::path& relative) const
+        {
+            auto file = resourceRoot / relative;
+            return std::filesystem::exists(file) ? file : nbl::system::path(ZEN_SOURCE_RESOURCES) / relative;
+        }
+
+        auto shaderLoadParams() const
+        {
+            nbl::asset::IAssetLoader::SAssetLoadParams lp = {};
+            lp.logger = m_logger.get();
+            lp.workingDirectory = resourceRoot / "shaders";
 #ifdef SHADER_ROOT
-			m_system->mount(nbl::core::make_smart_refctd_ptr<nbl::system::CMountDirectoryArchive>(
-				nbl::system::path(SHADER_ROOT), nbl::core::smart_refctd_ptr(m_logger), m_system.get()),
-				std::filesystem::absolute("app_resources"));
+            if (!std::filesystem::exists(lp.workingDirectory)) lp.workingDirectory = SHADER_ROOT;
 #endif
-
-			return true;
-		}
+            return lp;
+        }
 };
 
 }
