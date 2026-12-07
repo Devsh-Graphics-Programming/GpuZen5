@@ -1,1 +1,2 @@
 add_subdirectory(warpmap)
+add_subdirectory(bxdf_unit_tests)
