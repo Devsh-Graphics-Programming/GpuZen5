@@ -1,10 +1,5 @@
 nabla_add_example(bxdf_unit_tests main.cpp)
 
-include(FetchContent)
-
-FetchContent_Declare(json URL https://github.com/nlohmann/json/archive/v3.12.0.tar.gz)
-FetchContent_MakeAvailable(json)
-
 target_link_libraries(bxdf_unit_tests PRIVATE nlohmann_json::nlohmann_json)
 
 set(JSON [=[
