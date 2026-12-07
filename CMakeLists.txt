@@ -8,6 +8,13 @@ project(GpuZen LANGUAGES CXX)
 # end of cmake/setup.cmake
 include(cmake/setup.cmake)
 
+include(FetchContent)
+
+FetchContent_Declare(json URL https://github.com/nlohmann/json/archive/v3.12.0.tar.gz)
+FetchContent_MakeAvailable(json)
+
+include_directories("${PROJECT_SOURCE_DIR}/common") 
+
 add_subdirectory(demos)
 
 #[==[
