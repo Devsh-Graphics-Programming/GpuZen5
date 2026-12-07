@@ -1,7 +1,10 @@
 nabla_add_example(warpmap_demo main.cpp app_resources/common.hlsl)
 target_include_directories(warpmap_demo PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_definitions(warpmap_demo PRIVATE WARPMAP_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/app_resources")
 
-# compile the HLSL to SPIR-V at build time with NSC and embed it into the executable
+include("${PROJECT_SOURCE_DIR}/cmake/imgui.cmake")
+target_link_libraries(warpmap_demo PRIVATE nbl_ext_imgui)
+
 NBL_CREATE_NSC_COMPILE_RULES(
     TARGET warpmap_shaders
     LINK_TO warpmap_demo
@@ -11,7 +14,7 @@ NBL_CREATE_NSC_COMPILE_RULES(
     NAMESPACE warpmap::builtin
     MOUNT_POINT_DEFINE WARPMAP_SHADER_ROOT
     COMMON_OPTIONS -I "${CMAKE_CURRENT_SOURCE_DIR}/app_resources"
-    INPUTS [=[[{"INPUT":"app_resources/gradient.comp.hlsl","KEY":"gradient.comp","COMPILE_OPTIONS":["-E","main","-T","cs_6_7"]}]]=]
+    INPUTS [=[[{"INPUT":"app_resources/envmap.comp.hlsl","KEY":"envmap.comp","COMPILE_OPTIONS":["-E","main","-T","cs_6_7"]}]]=]
 )
 NBL_CREATE_RESOURCE_ARCHIVE(
     TARGET warpmap_shader_archive
