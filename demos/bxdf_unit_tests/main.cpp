@@ -5,8 +5,10 @@
 #include <execution>
 
 #include "nbl/application_templates/MonoDeviceApplication.hpp"
-#include "nbl/application_templates/MonoAssetManagerApplication.hpp"
-#include "keys.hpp"
+#include "ZenBuiltinResourcesApplication.hpp"
+
+#include "bxdf_unit_tests/keys.hpp"
+#include "bxdf_unit_tests/builtin/CArchive.h"
 
 using namespace nbl;
 using namespace core;
@@ -62,10 +64,10 @@ using json = nlohmann::json;
     pass &= e >= BTR_NOBREAK;\
 }\
 
-class HLSLBxDFTests final : public application_templates::MonoDeviceApplication, public application_templates::MonoAssetManagerApplication
+class HLSLBxDFTests final : public application_templates::MonoDeviceApplication, public zen::ZenBuiltinResourcesApplication
 {
     using device_base_t = application_templates::MonoDeviceApplication;
-    using asset_base_t = application_templates::MonoAssetManagerApplication;
+    using asset_base_t = zen::ZenBuiltinResourcesApplication;
 
 public:
     HLSLBxDFTests(const path& _localInputCWD, const path& _localOutputCWD, const path& _sharedInputCWD, const path& _sharedOutputCWD) :
@@ -81,34 +83,28 @@ public:
 
         std::ifstream f("app_resources/config.json");
         if (f.fail())
-        {
-            m_logger->log("Could not open config file", ILogger::ELL_ERROR);
-            return false;
-        }
+            return logFail("Could not open config file");
+
         try
         {
             testconfigs = ::json::parse(f);
         }
         catch (::json::parse_error& ex)
         {
-            m_logger->log("Parse_error.%d failed to parse config file at byte %u: %s", ILogger::ELL_ERROR, ex.id, ex.byte, ex.what());
-            return false;
+            return logFail("Parse_error.%d failed to parse config file at byte %u: %s", ex.id, ex.byte, ex.what());
         }
 
         // test compile with dxc
         {
-            smart_refctd_ptr<system::IFileArchive> shaderResourceArch = make_smart_refctd_ptr<system::CMountDirectoryArchive>(SHADER_ROOT, smart_refctd_ptr(m_logger), m_system.get());
-        	m_system->mount(std::move(shaderResourceArch), "app_resources");
-
             IAssetLoader::SAssetLoadParams lp = {};
             lp.logger = m_logger.get();
             lp.workingDirectory = "app_resources"; // virtual root
-            auto key = demo::get_spirv_key<"shader">(m_device.get());
+            auto key = bxdf_unit_tests::builtin::get_spirv_key<"shader">(m_device.get());
             auto bundle = m_assetMgr->getAsset(key.c_str(), lp);
 
             const auto assets = bundle.getContents();
             if (assets.empty())
-                m_logger->log("Could not load shader!", ILogger::ELL_ERROR);
+                return logFail("Could not load shader!");
 
             // Cast down the asset to its proper type
             auto shader = IAsset::castDown<IShader>(assets[0]);

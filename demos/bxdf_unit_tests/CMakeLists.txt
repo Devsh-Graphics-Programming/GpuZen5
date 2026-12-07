@@ -15,12 +15,21 @@ set(JSON [=[
 ]=])
 
 NBL_CREATE_NSC_COMPILE_RULES(
-  TARGET shaders
+  TARGET bxdf_unit_tests_shaders
   LINK_TO bxdf_unit_tests
-  BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders"
+  BINARY_DIR "${CMAKE_BINARY_DIR}/bin/app_resources/bxdf_unit_tests/shaders"
   OUTPUT_VAR KEYS
-  INCLUDE keys.hpp
+  INCLUDE bxdf_unit_tests/keys.hpp
   MOUNT_POINT_DEFINE SHADER_ROOT
-  NAMESPACE demo
+  NAMESPACE bxdf_unit_tests::builtin
+  COMMON_OPTIONS -I "${CMAKE_CURRENT_SOURCE_DIR}/app_resources"
   INPUTS ${JSON}
+)
+
+NBL_CREATE_RESOURCE_ARCHIVE(
+    TARGET bxdf_unit_tests_shader_archive
+    LINK_TO bxdf_unit_tests
+    BIND "${CMAKE_BINARY_DIR}/bin/app_resources/bxdf_unit_tests/shaders"
+    NAMESPACE bxdf_unit_tests::builtin
+    BUILTINS ${KEYS}
 )
