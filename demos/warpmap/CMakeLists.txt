@@ -15,6 +15,15 @@ target_link_libraries(warpmap_demo PRIVATE
     nbl_ext_imgui imguizmo argparse nbl_envmap_warp nlohmann_json::nlohmann_json)
 target_compile_definitions(warpmap_demo PRIVATE PATH_TRACER_BUILD_CONFIG_NAME="$<CONFIG>")
 
+# swaps the procedural scene for a Cornell box (app_resources/hlsl/scene_base.hlsl) and moves the default camera and light to fit it
+option(WARPMAP_CORNELL_BOX "Render a Cornell box instead of the original warpmap scene" ON)
+if(WARPMAP_CORNELL_BOX)
+    set(_pt_cornell_box 1)
+else()
+    set(_pt_cornell_box 0)
+endif()
+target_compile_definitions(warpmap_demo PRIVATE PT_CORNELL_BOX=${_pt_cornell_box})
+
 set(PT_CACHE_ROOT "pipeline/cache" CACHE STRING
     "Relative cache root written to path_tracer.runtime.json next to the executable. Empty disables it and falls back to --pipeline-cache-dir or LocalAppData.")
 if(IS_ABSOLUTE "${PT_CACHE_ROOT}")
@@ -58,6 +67,7 @@ NBL_CREATE_NSC_COMPILE_RULES(
         -no-nbl-builtins
         -T lib_6_8
         -Wno-literal-range
+        -DPT_CORNELL_BOX=${_pt_cornell_box}
     OUTPUT_VAR PT_KEYS
     INCLUDE nbl/this_example/builtin/build/spirv/keys.hpp
     NAMESPACE nbl::this_example::builtin::build

@@ -20,7 +20,7 @@ struct SceneRectangleLight : SceneBase
 
     NBL_CONSTEXPR_STATIC_INLINE uint32_t SphereCount = base_t::SCENE_SPHERE_COUNT;
     NBL_CONSTEXPR_STATIC_INLINE uint32_t TriangleCount = 0u;
-    NBL_CONSTEXPR_STATIC_INLINE uint32_t RectangleCount = base_t::SCENE_LIGHT_COUNT;
+    NBL_CONSTEXPR_STATIC_INLINE uint32_t RectangleCount = base_t::SCENE_LIGHT_COUNT + base_t::SCENE_WALL_COUNT;
 
     static const Shape<scalar_type, PST_RECTANGLE> light_rectangles[1];
 
@@ -38,6 +38,11 @@ struct SceneRectangleLight : SceneBase
     Shape<scalar_type, PST_RECTANGLE> getRectangle(uint32_t idx)
     {
         assert(idx < RectangleCount);
+#if PT_CORNELL_BOX
+        // the light stays at index 0: lights[] and updateLight() refer to it
+        if (idx >= base_t::SCENE_LIGHT_COUNT)
+            return base_t::scene_walls[idx - base_t::SCENE_LIGHT_COUNT];
+#endif
         return light_rectangles[idx];
     }
 

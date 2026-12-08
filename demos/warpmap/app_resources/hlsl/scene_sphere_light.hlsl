@@ -20,7 +20,7 @@ struct SceneSphereLight : SceneBase
 
     NBL_CONSTEXPR_STATIC_INLINE uint32_t SphereCount = base_t::SCENE_SPHERE_COUNT + base_t::SCENE_LIGHT_COUNT;
     NBL_CONSTEXPR_STATIC_INLINE uint32_t TriangleCount = 0u;
-    NBL_CONSTEXPR_STATIC_INLINE uint32_t RectangleCount = 0u;
+    NBL_CONSTEXPR_STATIC_INLINE uint32_t RectangleCount = base_t::SCENE_WALL_COUNT;
 
     static const Shape<scalar_type, PST_SPHERE> light_spheres[1];
 
@@ -42,9 +42,13 @@ struct SceneSphereLight : SceneBase
 
     Shape<scalar_type, PST_RECTANGLE> getRectangle(uint32_t idx)
     {
-        assert(false);
+        assert(idx < RectangleCount);
+#if PT_CORNELL_BOX
+        return base_t::scene_walls[idx];
+#else
         Shape<scalar_type, PST_RECTANGLE> dummy;
         return dummy;
+#endif
     }
 
      void updateLight(NBL_CONST_REF_ARG(float32_t3x4) generalPurposeLightMatrix)
@@ -54,19 +58,22 @@ struct SceneSphereLight : SceneBase
     
     mat_light_id_type getMatLightIDs(NBL_CONST_REF_ARG(object_handle_type) objectID)
     {
-        assert(objectID.shapeType == PST_SPHERE);
-        return mat_light_id_type::createFromPacked(getSphere(objectID.id).bsdfLightIDs);
+        assert(objectID.shapeType == PST_SPHERE || objectID.shapeType == PST_RECTANGLE);
+        if (objectID.shapeType == PST_SPHERE)
+            return mat_light_id_type::createFromPacked(getSphere(objectID.id).bsdfLightIDs);
+        else
+            return mat_light_id_type::createFromPacked(getRectangle(objectID.id).bsdfLightIDs);
     }
 
     template<class Intersection, class Ray>
     Intersection getIntersection(NBL_CONST_REF_ARG(object_handle_type) objectID, NBL_CONST_REF_ARG(Ray) rayIntersected)
     {
-        assert(objectID.shapeType == PST_SPHERE);
+        assert(objectID.shapeType == PST_SPHERE || objectID.shapeType == PST_RECTANGLE);
         Intersection intersection;
         intersection.objectID = objectID;
         intersection.position = rayIntersected.origin + rayIntersected.direction * rayIntersected.intersectionT;
 
-        vector3_type N = getSphere(objectID.id).getNormal(intersection.position);
+        vector3_type N = objectID.shapeType == PST_SPHERE ? getSphere(objectID.id).getNormal(intersection.position) : getRectangle(objectID.id).getNormalTimesArea();
         N = hlsl::normalize(N);
         intersection.geometricNormal = ieee754::flipSignIfRHSNegative<vector3_type>(N, hlsl::promote<vector3_type>(-hlsl::dot(N, rayIntersected.direction)));
         ray_dir_info_t V;
