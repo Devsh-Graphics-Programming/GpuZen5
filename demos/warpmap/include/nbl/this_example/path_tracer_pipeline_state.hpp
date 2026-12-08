@@ -2,7 +2,7 @@
 #define _NBL_THIS_EXAMPLE_PATH_TRACER_PIPELINE_STATE_HPP_INCLUDED_
 
 
-#include "nbl/examples/common/CachedPipelineState.hpp"
+#include "CachedPipelineState.hpp"
 #include "nbl/this_example/render_variant_enums.hlsl"
 
 

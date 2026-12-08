@@ -3,8 +3,9 @@
 // For conditions of distribution and use, see copyright notice in nabla.h
 
 #include "argparse/argparse.hpp"
-#include "nbl/examples/examples.hpp"
-#include "nbl/examples/common/CCachedOwenScrambledSequence.hpp"
+#include "nbl/this_example/common.hpp" // GpuZen: was nbl/examples/examples.hpp, which is not vendored
+#include "ZenBuiltinResourcesApplication.hpp"
+#include "CCachedOwenScrambledSequence.hpp"
 #include "nbl/this_example/path_tracer_pipeline_state.hpp"
 #include "nbl/this_example/path_tracer_ui.hpp"
 #include "nbl/this_example/render_variant_info.hpp"
@@ -12,7 +13,7 @@
 #include "nbl/this_example/render_variant_strings.hpp"
 #include "nbl/ext/FullScreenTriangle/FullScreenTriangle.h"
 #include "nbl/ext/ScreenShot/ScreenShot.h"
-#include "nbl/video/sampling/CEnvmapWarpGenerator.h"
+#include "nbl_envmap_warp.h" // GpuZen: CEnvmapWarpGenerator is linked statically, not from the SDK dll
 
 #include "nbl/builtin/hlsl/math/thin_lens_projection.hlsl"
 
@@ -54,10 +55,10 @@ namespace cached_pipeline_state = nbl::examples::common;
 
 // TODO: Add a QueryPool for timestamping once its ready
 // TODO: Do buffer creation using assConv
-class HLSLComputePathtracer final : public SimpleWindowedApplication, public BuiltinResourcesApplication
+class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen::ZenBuiltinResourcesApplication
 {
     using device_base_t = SimpleWindowedApplication;
-    using asset_base_t = BuiltinResourcesApplication;
+    using asset_base_t = zen::ZenBuiltinResourcesApplication;
     using clock_t = std::chrono::steady_clock;
 
     constexpr static inline uint32_t2 WindowDimensions = { 1280, 720 };
@@ -65,10 +66,11 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public Bui
     static constexpr std::string_view BuildConfigName = PATH_TRACER_BUILD_CONFIG_NAME;
     static constexpr uint32_t CiFramesBeforeCapture = 3u;
     static constexpr std::string_view RuntimeConfigFilename = "path_tracer.runtime.json";
-    static inline std::string DefaultImagePathsFile = "envmap/envmap_2.exr";
+    static inline std::string DefaultImagePathsFile = "envmap_2.exr"; // GpuZen: was "envmap/envmap_2.exr" in Nabla's shared media dir, now resolved by resourcePath
     // static inline std::string DefaultImagePathsFile = "Ditt-Reference-Scenes/test_scenes/hard-scene/24_sunsky_0_2.exr";
 
   public:
+
     inline HLSLComputePathtracer(const path& _localInputCWD, const path& _localOutputCWD, const path& _sharedInputCWD, const path& _sharedOutputCWD)
       : IApplicationFramework(_localInputCWD, _localOutputCWD, _sharedInputCWD, _sharedOutputCWD) {}
 
@@ -127,6 +129,8 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public Bui
           return false;
         if (!asset_base_t::onAppInitialized(std::move(system)))
           return false;
+        // GpuZen: the SDK's Nabla.dll doesn't embed the envmap warp shaders, mount them where CEnvmapWarpGenerator loads them from
+        m_system->mount(make_smart_refctd_ptr<nbl::envmap_warp::builtin::CArchive>(smart_refctd_ptr(m_logger)), "nbl/builtin/hlsl/sampling");
 
         m_semaphore = m_device->createSemaphore(m_realFrameIx);
 
@@ -564,10 +568,11 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public Bui
         smart_refctd_ptr<ICPUImage> envMapCPU, scrambleMapCPU, ltcMatMapCPU;
         {
           IAssetLoader::SAssetLoadParams lp;
-          lp.workingDirectory = this->sharedInputCWD;
-          SAssetBundle bundle = m_assetMgr->getAsset(DefaultImagePathsFile, lp);
+          const auto envmapPath = resourcePath(DefaultImagePathsFile);
+          lp.workingDirectory = envmapPath.parent_path();
+          SAssetBundle bundle = m_assetMgr->getAsset(envmapPath.string(), lp);
           if (bundle.getContents().empty()) {
-            m_logger->log("Couldn't load an asset.", ILogger::ELL_ERROR);
+            m_logger->log("Couldn't load an asset: %s", ILogger::ELL_ERROR, envmapPath.string().c_str());
             std::exit(-1);
           }
 
@@ -622,8 +627,9 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public Bui
 
         {
           IAssetLoader::SAssetLoadParams lp;
-          lp.workingDirectory = this->localInputCWD;
-          SAssetBundle bundle = m_assetMgr->getAsset(ltcMatMapPath, lp);
+          const auto ltcPath = resourcePath(ltcMatMapPath);
+          lp.workingDirectory = ltcPath.parent_path();
+          SAssetBundle bundle = m_assetMgr->getAsset(ltcPath.string(), lp);
           if (bundle.getContents().empty())
             return logFail("Couldn't load ltc_mat.dds");
 
@@ -1766,9 +1772,8 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public Bui
     template<core::StringLiteral ShaderKey>
     smart_refctd_ptr<IShader> loadPrecompiledShader()
     {
-      IAssetLoader::SAssetLoadParams lp = {};
-      lp.logger = m_logger.get();
-      lp.workingDirectory = "app_resources";
+      // GpuZen: SPIR-V is read from bin/app_resources/<demo>/shaders (SHADER_ROOT as fallback), not an embedded archive
+      auto lp = shaderLoadParams();
 
       const auto key = nbl::this_example::builtin::build::get_spirv_key<ShaderKey>(m_device.get());
       auto assetBundle = m_assetMgr->getAsset(key, lp);
@@ -3077,7 +3082,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public Bui
     IGPUCommandBuffer::SClearColorValue clearColor = { .float32 = {0.f,0.f,0.f,1.f} };
     core::smart_refctd_ptr<video::CEnvmapWarpGenerator> m_envmapWarpGenerator;
 
-    static inline std::string ltcMatMapPath = "app_resources/ltc_mat.dds";
+    static inline std::string ltcMatMapPath = "ltc_mat.dds"; // GpuZen: relative to app_resources, see resourcePath
 };
 
 NBL_MAIN_FUNC(HLSLComputePathtracer)

@@ -16,7 +16,7 @@
 #include "nbl/builtin/hlsl/path_tracing/basic_ray_gen.hlsl"
 #include "nbl/builtin/hlsl/path_tracing/unidirectional.hlsl"
 
-#include "nbl/examples/common/KeyedQuantizedSequence.hlsl"
+#include "KeyedQuantizedSequence.hlsl"
 
 #include "render_common.hlsl"
 
