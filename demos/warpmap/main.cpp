@@ -8,7 +8,7 @@
 #include "nbl/ui/ICursorControl.h"
 
 #include "nbl/ext/ImGui/ImGui.h"
-#include "imgui/imgui.h"
+#include <imgui.h>
 
 #include "warpmap/keys.hpp"
 
@@ -71,7 +71,7 @@ protected:
 
 private:
 	using dependency_t = IGPURenderpass::SCreationParams::SSubpassDependency;
-	constexpr static inline dependency_t Dependencies[] = {
+	static inline const dependency_t Dependencies[] = {
 		{
 			.srcSubpass = dependency_t::External,
 			.dstSubpass = 0,

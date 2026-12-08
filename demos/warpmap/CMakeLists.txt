@@ -1,8 +1,7 @@
 nabla_add_example(warpmap_demo main.cpp app_resources/common.hlsl)
 target_include_directories(warpmap_demo PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 
-include("${PROJECT_SOURCE_DIR}/cmake/imgui.cmake")
-target_link_libraries(warpmap_demo PRIVATE nbl_ext_imgui)
+target_link_libraries(warpmap_demo PRIVATE Nabla::ext::ImGUI)
 
 NBL_CREATE_NSC_COMPILE_RULES(
     TARGET warpmap_shaders
