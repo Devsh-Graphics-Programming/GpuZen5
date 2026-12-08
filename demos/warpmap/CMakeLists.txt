@@ -4,6 +4,9 @@ target_include_directories(warpmap_demo PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 include("${PROJECT_SOURCE_DIR}/cmake/imgui.cmake")
 target_link_libraries(warpmap_demo PRIVATE nbl_ext_imgui)
 
+include("${PROJECT_SOURCE_DIR}/cmake/envmap_warp.cmake")
+target_link_libraries(warpmap_demo PRIVATE nbl_envmap_warp)
+
 NBL_CREATE_NSC_COMPILE_RULES(
     TARGET warpmap_shaders
     LINK_TO warpmap_demo
