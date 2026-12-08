@@ -1,5 +1,5 @@
-#ifndef _NBL_EXAMPLES_TESTS_37_SAMPLING_C_DISCRETE_TABLE_TESTER_INCLUDED_
-#define _NBL_EXAMPLES_TESTS_37_SAMPLING_C_DISCRETE_TABLE_TESTER_INCLUDED_
+#ifndef _ZEN_SAMPLING_BENCHMARK_C_DISCRETE_TABLE_TESTER_INCLUDED_
+#define _ZEN_SAMPLING_BENCHMARK_C_DISCRETE_TABLE_TESTER_INCLUDED_
 
 #include <nbl/builtin/hlsl/sampling/alias_table.hlsl>
 #include <nbl/builtin/hlsl/sampling/cumulative_probability.hlsl>

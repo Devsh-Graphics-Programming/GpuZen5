@@ -1,5 +1,5 @@
-#ifndef _NBL_EXAMPLES_TESTS_37_SAMPLING_SAMPLER_TEST_HELPERS_INCLUDED_
-#define _NBL_EXAMPLES_TESTS_37_SAMPLING_SAMPLER_TEST_HELPERS_INCLUDED_
+#ifndef _ZEN_SAMPLING_BENCHMARK_SAMPLER_TEST_HELPERS_INCLUDED_
+#define _ZEN_SAMPLING_BENCHMARK_SAMPLER_TEST_HELPERS_INCLUDED_
 
 #include <nbl/builtin/hlsl/sampling/uniform_spheres.hlsl>
 #include <nbl/builtin/hlsl/sampling/spherical_triangle.hlsl>

@@ -2,8 +2,8 @@
 // This file is part of the "Nabla Engine".
 // For conditions of distribution and use, see copyright notice in nabla.h
 
-#ifndef _NBL_EXAMPLES_TESTS_37_SAMPLING_SAMPLER_BENCHMARK_INCLUDED_
-#define _NBL_EXAMPLES_TESTS_37_SAMPLING_SAMPLER_BENCHMARK_INCLUDED_
+#ifndef _ZEN_SAMPLING_BENCHMARK_SAMPLER_BENCHMARK_INCLUDED_
+#define _ZEN_SAMPLING_BENCHMARK_SAMPLER_BENCHMARK_INCLUDED_
 
 #include <nabla.h>
 
