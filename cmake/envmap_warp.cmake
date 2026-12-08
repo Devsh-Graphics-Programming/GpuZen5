@@ -1,3 +1,4 @@
+# Temporary, will be removed once the latest gpu-zen build is already available
 include_guard(GLOBAL)
 
 set(_nbl_envmap_warp_commit b6e69dbd51455bb729951b8da0054ca97cda8512)
@@ -12,6 +13,7 @@ set(_nbl_envmap_warp_files
     "include/nbl/builtin/hlsl/sampling/hierarchical_image/common.hlsl|baf8473b37d91e0da6a239084e8916f84a37676d406f18e17a94ce3bb9cb95f5"
     "include/nbl/builtin/hlsl/sampling/hierarchical_image/gen_luma.comp.hlsl|73b4c4b956bf29e0f7f46a258bc23b1ceb634fb0ad0585a526897be7df4abe54"
     "include/nbl/builtin/hlsl/sampling/hierarchical_image/gen_warp.comp.hlsl|557f334fe668dd8fea05e499516dff094c76258529c6399d00017fb6ba6a3517"
+    "include/nbl/builtin/hlsl/path_tracing/unidirectional.hlsl|52a0ad20d2b170f7b114e3577422b7e8cc4e95e8755ff087f22534f2eb2a0240"
 )
 function(_nbl_envmap_warp_patch path from to)
     file(READ "${_nbl_envmap_warp_root}/upstream/${path}" _source)

@@ -1,3 +1,4 @@
+// Temporary, will be removed after gpu-zen build is available
 #ifndef _GPUZEN_NBL_ENVMAP_WARP_H_
 #define _GPUZEN_NBL_ENVMAP_WARP_H_
 
