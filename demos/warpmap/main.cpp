@@ -1208,12 +1208,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
 
           if (ImGui::IsKeyPressed(ImGuiKey_End))
           {
-            m_lightModelMatrix = hlsl::float32_t4x4(
-              0.3f, 0.0f, 0.0f, 0.0f,
-              0.0f, 0.3f, 0.0f, 0.0f,
-              0.0f, 0.0f, 0.3f, 0.0f,
-              -1.0f, 1.5f, 0.0f, 1.0f
-            );
+            m_lightModelMatrix = DefaultLightModelMatrix;
           }
 
           if (E_LIGHT_GEOMETRY::ELG_SPHERE == guiControlled.PTPipeline)
@@ -1242,9 +1237,16 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
 
       // Set Camera
       {
+#if PT_CORNELL_BOX
+        // GpuZen: in front of the open side of the box, see scene_base.hlsl
+        core::vectorSIMDf cameraPosition(0, 1, -3.4f);
+        const core::vectorSIMDf cameraTarget(0, 1, 0);
+#else
         core::vectorSIMDf cameraPosition(0, 5, -10);
-        const auto proj = hlsl::math::thin_lens::rhPerspectiveFovMatrix<float>(hlsl::radians(guiControlled.fov), WindowDimensions.x / WindowDimensions.y, guiControlled.zNear, guiControlled.zFar);
-        m_camera = Camera(cameraPosition, core::vectorSIMDf(0, 0, 0), proj);
+        const core::vectorSIMDf cameraTarget(0, 0, 0);
+#endif
+        const auto proj = hlsl::math::thin_lens::rhPerspectiveFovMatrix<float>(hlsl::radians(guiControlled.fov), float(WindowDimensions.x) / float(WindowDimensions.y), guiControlled.zNear, guiControlled.zFar);
+        m_camera = Camera(cameraPosition, cameraTarget, proj);
       }
       m_showUI = true;
       if (m_commandLine.ciMode)
@@ -3067,12 +3069,22 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
     };
     GUIControllables guiControlled;
 
-    hlsl::float32_t4x4 m_lightModelMatrix = {
+    // rows are the images of the light's local x, y, z and its translation, the shapes are built from it every frame
+    static inline const hlsl::float32_t4x4 DefaultLightModelMatrix = {
+#if PT_CORNELL_BOX
+      // GpuZen: 0.4 x 0.4 rectangle/triangle lying just under the ceiling (local y -> world z, local z -> world -y), sphere radius 0.4
+      0.4f, 0.0f, 0.0f, 0.0f,
+      0.0f, 0.0f, 0.4f, 0.0f,
+      0.0f, -0.4f, 0.0f, 0.0f,
+      -0.2f, 1.98f, -0.2f, 1.0f,
+#else
       0.3f, 0.0f, 0.0f, 0.0f,
       0.0f, 0.3f, 0.0f, 0.0f,
       0.0f, 0.0f, 0.3f, 0.0f,
       -1.0f, 1.5f, 0.0f, 1.0f,
+#endif
     };
+    hlsl::float32_t4x4 m_lightModelMatrix = DefaultLightModelMatrix;
     TransformRequestParams m_transformParams;
 
     clock_t::time_point m_startupBeganAt = clock_t::now();
