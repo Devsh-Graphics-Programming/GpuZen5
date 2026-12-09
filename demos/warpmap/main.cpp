@@ -13,7 +13,8 @@
 #include "nbl/this_example/render_variant_strings.hpp"
 #include "nbl/ext/FullScreenTriangle/FullScreenTriangle.h"
 #include "nbl/ext/ScreenShot/ScreenShot.h"
-#include "nbl_envmap_warp.h" // GpuZen: CEnvmapWarpGenerator is linked statically, not from the SDK dll
+#include "nbl/video/sampling/CEnvmapWarpGenerator.h"
+#include "nbl/this_example/sampling_builtin/CArchive.h"
 
 #include "nbl/builtin/hlsl/math/thin_lens_projection.hlsl"
 
@@ -129,8 +130,8 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
           return false;
         if (!asset_base_t::onAppInitialized(std::move(system)))
           return false;
-        // GpuZen: the SDK's Nabla.dll doesn't embed the envmap warp shaders, mount them where CEnvmapWarpGenerator loads them from
-        m_system->mount(make_smart_refctd_ptr<nbl::envmap_warp::builtin::CArchive>(smart_refctd_ptr(m_logger)), "nbl/builtin/hlsl/sampling");
+        // GpuZen: the SDK's Nabla.dll builtins lack sampling/spherical_mapping.hlsl, which CEnvmapWarpGenerator's gen_luma.comp.hlsl includes
+        m_system->mount(make_smart_refctd_ptr<nbl::this_example::sampling_builtin::CArchive>(smart_refctd_ptr(m_logger)), "nbl/builtin/hlsl/sampling");
 
         m_semaphore = m_device->createSemaphore(m_realFrameIx);
 

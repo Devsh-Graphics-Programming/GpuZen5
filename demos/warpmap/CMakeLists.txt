@@ -1,19 +1,24 @@
-# Port of Nabla examples_tests/31_HLSLPathTracer
 include("${CMAKE_CURRENT_SOURCE_DIR}/pt.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/pt.variant_ids.cmake")
 include("${PROJECT_SOURCE_DIR}/cmake/argparse.cmake")
-include("${PROJECT_SOURCE_DIR}/cmake/envmap_warp.cmake")
 
 nabla_add_example(warpmap_demo main.cpp)
 target_include_directories(warpmap_demo PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}"            # "app_resources/hlsl/*.hlsl"
-    "${CMAKE_CURRENT_SOURCE_DIR}/include")   # "nbl/this_example/*"
-# FullScreenTriangle comes with Nabla::Nabla's interface link libraries; ImGui and ImGuizmo come with the SDK ImGui component
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(warpmap_demo PRIVATE
-    Nabla::ext::ImGUI argparse nbl_envmap_warp nlohmann_json::nlohmann_json)
+    Nabla::ext::ImGUI argparse nlohmann_json::nlohmann_json)
 target_compile_definitions(warpmap_demo PRIVATE PATH_TRACER_BUILD_CONFIG_NAME="$<CONFIG>")
 
-# swaps the procedural scene for a Cornell box (app_resources/hlsl/scene_base.hlsl) and moves the default camera and light to fit it
+get_target_property(_pt_nbl_includes Nabla::Nabla INTERFACE_INCLUDE_DIRECTORIES)
+list(GET _pt_nbl_includes 0 _pt_nbl_include_dir)
+NBL_CREATE_RESOURCE_ARCHIVE(
+    TARGET warpmap_demo_sampling_builtins
+    LINK_TO warpmap_demo
+    BIND "${_pt_nbl_include_dir}/nbl/builtin/hlsl/sampling"
+    NAMESPACE nbl::this_example::sampling_builtin
+    BUILTINS spherical_mapping.hlsl)
+
 option(WARPMAP_CORNELL_BOX "Render a Cornell box instead of the original warpmap scene" ON)
 if(WARPMAP_CORNELL_BOX)
     set(_pt_cornell_box 1)
@@ -34,7 +39,6 @@ if(NOT PT_CACHE_ROOT STREQUAL "")
                   INPUT "${CMAKE_CURRENT_BINARY_DIR}/path_tracer.runtime.json")
 endif()
 
-# SPIR-V goes where ZenBuiltinResourcesApplication::shaderLoadParams() looks: bin/app_resources/<demo>/shaders
 set(PT_SPIRV_DIR "${CMAKE_BINARY_DIR}/bin/app_resources/warpmap_demo/shaders")
 PT_APPEND_SPIRV_RULE(VAR PT_JSON INPUT "app_resources/hlsl/spirv/pt.compute.sphere.proxy.hlsl" KEY "pt.compute.sphere" COMPILE_OPTIONS "-DPT_VARIANT_USE_RWMC=0" "-DPT_VARIANT_SCENE_KIND=${PT_SCENE_SPHERE}")
 PT_APPEND_SPIRV_RULE(VAR PT_JSON INPUT "app_resources/hlsl/spirv/pt.compute.sphere.rwmc.proxy.hlsl" KEY "pt.compute.sphere.rwmc" COMPILE_OPTIONS "-DPT_VARIANT_USE_RWMC=1" "-DPT_VARIANT_SCENE_KIND=${PT_SCENE_SPHERE}")
@@ -46,11 +50,6 @@ PT_APPEND_SPIRV_RULE(VAR PT_JSON INPUT "app_resources/hlsl/resolve.comp.hlsl" KE
 PT_APPEND_SPIRV_RULE(VAR PT_JSON INPUT "app_resources/hlsl/spirv/pt.misc.proxy.hlsl" KEY "pt.misc")
 PT_FINALIZE_JSON_PAYLOAD(INOUT PT_JSON)
 
-# -O1experimental for Debug/RelWithDebInfo is already added by the NSC helper
-# builtin HLSL is resolved from include dirs instead of NSC's embedded copy: the staged envmap_warp headers come first so they
-# override the SDK (newer path_tracing/unidirectional.hlsl), then the SDK include dir, which also has rwmc/ and ext/ImGui/ that NSC doesn't embed
-get_target_property(_pt_nbl_includes Nabla::Nabla INTERFACE_INCLUDE_DIRECTORIES)
-list(GET _pt_nbl_includes 0 _pt_nbl_include_dir)
 NBL_CREATE_NSC_COMPILE_RULES(
     TARGET warpmap_demo_spirv
     LINK_TO warpmap_demo
@@ -60,7 +59,6 @@ NBL_CREATE_NSC_COMPILE_RULES(
         -I "${PROJECT_SOURCE_DIR}/common"  # KeyedQuantizedSequence.hlsl
         -I "${CMAKE_CURRENT_SOURCE_DIR}/include"
         -I "${CMAKE_CURRENT_SOURCE_DIR}/app_resources/hlsl"
-        -I "${_nbl_envmap_warp_staged}/include"  # nbl/builtin/hlsl/sampling/warpmap.hlsl, set by envmap_warp.cmake
         -isystem "${_pt_nbl_include_dir}"
         -no-nbl-builtins
         -T lib_6_8
