@@ -3,7 +3,7 @@
 
 
 #include "app_resources/common/projected_spherical_rectangle.hlsl"
-#include "ITester.h"
+#include "Tester/ITester.h"
 #include "SamplerTestHelpers.h"
 
 #include <nbl/builtin/hlsl/sampling/projected_spherical_rectangle.hlsl>
@@ -11,209 +11,198 @@
 
 class CProjectedSphericalRectangleTester final : public ITester<ProjectedSphericalRectangleInputValues, ProjectedSphericalRectangleTestResults, ProjectedSphericalRectangleTestExecutor>
 {
-	using base_t = ITester<ProjectedSphericalRectangleInputValues, ProjectedSphericalRectangleTestResults, ProjectedSphericalRectangleTestExecutor>;
-	using R = ProjectedSphericalRectangleTestResults;
+   using base_t = ITester<ProjectedSphericalRectangleInputValues, ProjectedSphericalRectangleTestResults, ProjectedSphericalRectangleTestExecutor>;
+   using R = ProjectedSphericalRectangleTestResults;
 
-	public:
-	CProjectedSphericalRectangleTester(const uint32_t testBatchCount, const uint32_t workgroupSize) : base_t(testBatchCount, workgroupSize) {}
+   public:
+   CProjectedSphericalRectangleTester(const uint32_t testBatchCount) : base_t(testBatchCount, WORKGROUP_SIZE) {}
 
-	private:
-	ProjectedSphericalRectangleInputValues generateInputTestValues() override
-	{
-		std::uniform_real_distribution<float> sizeDist(0.5f, 3.0f);
-		std::uniform_real_distribution<float> uDist(0.0f, 1.0f);
+   private:
+   ProjectedSphericalRectangleInputValues generateInputTestValues() override
+   {
+      std::uniform_real_distribution<float> uDist(0.0f, 1.0f);
 
-		ProjectedSphericalRectangleInputValues input;
-		// Observer at origin, rect placed in front (negative Z) so the solid angle is valid.
-		input.observer = nbl::hlsl::float32_t3(0.0f, 0.0f, 0.0f);
-		const float width = sizeDist(getRandomEngine());
-		const float height = sizeDist(getRandomEngine());
-		input.rectOrigin = nbl::hlsl::float32_t3(0.0f, 0.0f, -2.0f);
-		input.right = nbl::hlsl::float32_t3(width, 0.0f, 0.0f);
-		input.up = nbl::hlsl::float32_t3(0.0f, height, 0.0f);
+      nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t> compressed;
+      nbl::hlsl::float32_t3 observer;
+      generateRandomRectangle(getRandomEngine(), compressed, observer);
 
-		// Build shape to use centralized corner check
-		nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t> compressed;
-		compressed.origin = input.rectOrigin;
-		compressed.right = input.right;
-		compressed.up = input.up;
-		auto shape = nbl::hlsl::shapes::SphericalRectangle<nbl::hlsl::float32_t>::create(compressed);
+      ProjectedSphericalRectangleInputValues input;
+      input.observer = observer;
+      input.rectOrigin = compressed.origin;
+      input.right = compressed.right;
+      input.up = compressed.up;
 
-		// Ensure the receiver normal has positive projection onto at least one vertex,
-		// otherwise the projected solid angle is zero and the bilinear patch is degenerate (NaN PDFs).
-		do
-		{
-			input.receiverNormal = generateRandomUnitVector(getRandomEngine());
-		} while (!anyRectCornerAboveHorizon(shape, input.observer, input.receiverNormal));
-		input.receiverWasBSDF = 0u;
-		input.u = nbl::hlsl::float32_t2(uDist(getRandomEngine()), uDist(getRandomEngine()));
-		m_inputs.push_back(input);
-		return input;
-	}
+      auto shape = nbl::hlsl::shapes::SphericalRectangle<nbl::hlsl::float32_t>::create(compressed);
 
-	ProjectedSphericalRectangleTestResults determineExpectedResults(const ProjectedSphericalRectangleInputValues& input) override
-	{
-		ProjectedSphericalRectangleTestResults expected;
-		ProjectedSphericalRectangleTestExecutor executor;
-		executor(input, expected);
-		return expected;
-	}
+      // Ensure the receiver normal has positive projection onto at least one vertex,
+      // otherwise the projected solid angle is zero and the bilinear patch is degenerate (NaN PDFs).
+      do
+      {
+         input.receiverNormal = generateRandomUnitVector(getRandomEngine());
+      } while (!anyRectCornerAboveHorizon(shape, input.observer, input.receiverNormal));
+      input.receiverWasBSDF = 0u;
+      input.u = nbl::hlsl::float32_t2(uDist(getRandomEngine()), uDist(getRandomEngine()));
+      m_inputs.push_back(input);
+      return input;
+   }
 
-	bool verifyTestResults(const ProjectedSphericalRectangleTestResults& expected, const ProjectedSphericalRectangleTestResults& actual,
-		const size_t iteration, const uint32_t seed, TestType testType) override
-	{
-		bool pass = true;
-		VERIFY_FIELDS(pass, expected, actual, iteration, seed, testType,
-			FieldCheck {"ProjectedSphericalRectangle::generate",              &R::generated,     5e-1, 5e-3},
-			FieldCheck {"ProjectedSphericalRectangle::generateSurfaceOffset", &R::surfaceOffset, 5e-1, 5e-3},
-			FieldCheck {"ProjectedSphericalRectangle::forwardPdf",            &R::forwardPdf,    5e-2, 1e-4},
-			FieldCheck {"ProjectedSphericalRectangle::backwardPdf",           &R::backwardPdf,   5e-2, 1e-4},
-			FieldCheck {"ProjectedSphericalRectangle::forwardWeight",         &R::forwardWeight, 5e-2, 1e-4},
-			FieldCheck {"ProjectedSphericalRectangle::backwardWeight",        &R::backwardWeight,5e-2, 1e-4});
-		VERIFY_PDFS_POSITIVE(pass, actual, iteration, seed, testType,
-			PdfCheck {"ProjectedSphericalRectangle::forwardPdf", &R::forwardPdf},
-			PdfCheck {"ProjectedSphericalRectangle::backwardPdf", &R::backwardPdf});
-		pass &= verifyTestValue("ProjectedSphericalRectangle::pdf consistency", actual.forwardPdf, actual.backwardPdfAtGenerated, iteration, seed, testType, 5e-3, 1e-4);
-		pass &= verifyTestValue("ProjectedSphericalRectangle::weight consistency", actual.forwardWeight, actual.backwardWeightAtGenerated, iteration, seed, testType, 5e-3, 1e-4);
+   ProjectedSphericalRectangleTestResults determineExpectedResults(const ProjectedSphericalRectangleInputValues& input) override
+   {
+      ProjectedSphericalRectangleTestResults expected;
+      ProjectedSphericalRectangleTestExecutor executor;
+      executor(input, expected);
+      return expected;
+   }
 
-		// surfaceOffset must land inside the rectangle
-		if (actual.surfaceOffset.x < 0.0f || actual.surfaceOffset.x > actual.extents.x ||
-			actual.surfaceOffset.y < 0.0f || actual.surfaceOffset.y > actual.extents.y)
-		{
-			pass = false;
-			printTestFail("ProjectedSphericalRectangle::generateSurfaceOffset (inside rect bounds)", actual.extents, actual.surfaceOffset, iteration, seed, testType, 0.0, 0.0);
-		}
+   bool verifyTestResults(const ProjectedSphericalRectangleTestResults& expected, const ProjectedSphericalRectangleTestResults& actual,
+      const size_t iteration, const uint32_t seed, TestType testType) override
+   {
+      bool pass = true;
+      // `backwardWeight` takes a 3D direction; `surfaceOffset` is reconstructed in the executor
+      // (bilinear warp + sphrect.generateLocalBasisXY - r0) so the [0, extents] bounds check and
+      // the generate-vs-referenceDirection consistency check still apply.
+      VERIFY_FIELDS(pass, expected, actual, iteration, seed, testType,
+         FieldCheck {"ProjectedSphericalRectangle::generate",              &R::generated,     2e-2, 1e-2},
+         FieldCheck {"ProjectedSphericalRectangle::generateSurfaceOffset", &R::surfaceOffset, 2e-2, 1e-2},
+         FieldCheck {"ProjectedSphericalRectangle::forwardPdf",            &R::forwardPdf,    5e-2, 1e-4},
+         FieldCheck {"ProjectedSphericalRectangle::forwardWeight",         &R::forwardWeight, 5e-2, 1e-4},
+         FieldCheck {"ProjectedSphericalRectangle::backwardWeight",        &R::backwardWeight,5e-2, 1e-4});
+      VERIFY_PDFS_POSITIVE(pass, actual, iteration, seed, testType,
+         PdfCheck {"ProjectedSphericalRectangle::forwardPdf", &R::forwardPdf});
+      VERIFY_JACOBIAN_OR_SKIP(pass, "ProjectedSphericalRectangle::jacobianProduct", 1.0f, actual.jacobianProduct, iteration, seed, testType, 5e-2, 5e-2);
 
-		// generate must be unit length
-		{
-			const float dirLen = nbl::hlsl::length(actual.generated);
-			pass &= verifyTestValue("ProjectedSphericalRectangle::generate (unit length)", dirLen, 1.0f, iteration, seed, testType, 1e-5, 1e-4);
-		}
+      constexpr float boundsEps = 1e-5f;
+      if (actual.surfaceOffset.x < -boundsEps || actual.surfaceOffset.x > actual.extents.x + boundsEps ||
+         actual.surfaceOffset.y < -boundsEps || actual.surfaceOffset.y > actual.extents.y + boundsEps)
+      {
+         pass = false;
+         printTestFail("ProjectedSphericalRectangle::generateSurfaceOffset (inside rect bounds)", actual.extents, actual.surfaceOffset, iteration, seed, testType, 0.0, boundsEps);
+      }
 
-		// generate must agree with generateSurfaceOffset (reference direction from normalized local point)
-		pass &= verifyTestValue("ProjectedSphericalRectangle::generate vs generateSurfaceOffset", actual.generated, actual.referenceDirection, iteration, seed, testType, 5e-5, 5e-3);
+      // generate must be unit length
+      {
+         const float dirLen = nbl::hlsl::length(actual.generated);
+         pass &= verifyTestValue("ProjectedSphericalRectangle::generate (unit length)", dirLen, 1.0f, iteration, seed, testType, 1e-5, 1e-4);
+      }
 
-		if (!pass && iteration < m_inputs.size())
-			logFailedInput(m_logger.get(), m_inputs[iteration]);
+      // generate must agree with the reference direction reconstructed from the surface point
+      pass &= verifyTestValue("ProjectedSphericalRectangle::generate vs generateSurfaceOffset", actual.generated, actual.referenceDirection, iteration, seed, testType, 5e-5, 5e-3);
 
-		return pass;
-	}
+      if (!pass && iteration < m_inputs.size())
+         logFailedInput(m_logger.get(), m_inputs[iteration]);
 
-	core::vector<ProjectedSphericalRectangleInputValues> m_inputs;
+      return pass;
+   }
+
+   core::vector<ProjectedSphericalRectangleInputValues> m_inputs;
 };
 
 // --- Property test configs ---
 
 // Helper: create a ProjectedSphericalRectangle sampler from a random rectangle + normal
-inline nbl::hlsl::sampling::ProjectedSphericalRectangle<nbl::hlsl::float32_t> createProjectedRectSampler(
-	std::mt19937& rng,
-	nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t>& compressed,
-	nbl::hlsl::float32_t3& observer,
-	nbl::hlsl::float32_t3& outNormal,
-	void(*rectGen)(std::mt19937&, nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t>&, nbl::hlsl::float32_t3&))
+inline nbl::hlsl::sampling::ProjectedSphericalRectangle<nbl::hlsl::float32_t, false> createProjectedRectSampler(
+   std::mt19937& rng,
+   nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t>& compressed,
+   nbl::hlsl::float32_t3& observer,
+   nbl::hlsl::float32_t3& outNormal,
+   void(*rectGen)(std::mt19937&, nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t>&, nbl::hlsl::float32_t3&))
 {
-	using namespace nbl::hlsl;
-	rectGen(rng, compressed, observer);
-	auto shape = shapes::SphericalRectangle<float32_t>::create(compressed);
+   using namespace nbl::hlsl;
+   rectGen(rng, compressed, observer);
+   auto shape = shapes::SphericalRectangle<float32_t>::create(compressed);
 
-	do
-	{
-		outNormal = generateRandomUnitVector(rng);
-	} while (!anyRectCornerAboveHorizon(shape, observer, outNormal));
+   do
+   {
+      outNormal = generateRandomUnitVector(rng);
+   } while (!anyRectCornerAboveHorizon(shape, observer, outNormal));
 
-	return sampling::ProjectedSphericalRectangle<float32_t>::create(shape, observer, outNormal, false);
+   return sampling::ProjectedSphericalRectangle<float32_t, false>::create(shape, observer, outNormal, false);
 }
 
 struct ProjectedSphericalRectanglePropertyConfig
 {
-	using sampler_type = nbl::hlsl::sampling::ProjectedSphericalRectangle<nbl::hlsl::float32_t>;
+   // UsePdfAsWeight=false so receiverNormal and projSolidAngle are populated for logSamplerInfo.
+   using sampler_type = nbl::hlsl::sampling::ProjectedSphericalRectangle<nbl::hlsl::float32_t, false>;
 
-	static constexpr uint32_t numConfigurations = 200;
-	static constexpr uint32_t samplesPerConfig = 20000;
-	static constexpr bool hasMCNormalization = true;
-	static constexpr bool hasGridIntegration = false;
-	static constexpr float64_t mcNormalizationRelTol = 0.08;
-	static constexpr float64_t gridNormalizationAbsTol = 0.0;
+   static constexpr uint32_t numConfigurations = 200;
+   static constexpr uint32_t samplesPerConfig = 50000;
+   static constexpr bool hasMCNormalization = true;
+   static constexpr bool hasGridIntegration = false;
+   static constexpr float64_t mcNormalizationRelTol = 0.08;
+   static constexpr float64_t gridNormalizationAbsTol = 0.0;
 
-	static const char* name() { return "ProjectedSphericalRectangle"; }
+   static const char* name() { return "ProjectedSphericalRectangle"; }
 
-	static sampler_type createRandomSampler(std::mt19937& rng)
-	{
-		nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t> compressed;
-		nbl::hlsl::float32_t3 observer, normal;
-		return createProjectedRectSampler(rng, compressed, observer, normal, generateRandomRectangle);
-	}
+   static sampler_type createRandomSampler(std::mt19937& rng)
+   {
+      nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t> compressed;
+      nbl::hlsl::float32_t3 observer, normal;
+      return createProjectedRectSampler(rng, compressed, observer, normal, generateRandomRectangle);
+   }
 
-	static nbl::hlsl::float32_t2 randomDomain(std::mt19937& rng) { return uniformRandomDomain<nbl::hlsl::float32_t2>(rng); }
+   static nbl::hlsl::float32_t2 randomDomain(std::mt19937& rng) { return uniformRandomDomain<nbl::hlsl::float32_t2>(rng); }
 
-	// E[1/pdf] = solidAngle * E[1/bilinearPdf] = solidAngle * 1.0 = solidAngle
-	static float64_t expectedCodomainMeasure(const sampler_type& s)
-	{
-		return static_cast<float64_t>(s.sphrect.solidAngle);
-	}
+   // E[1/pdf] = solidAngle * E[1/bilinearPdf] = solidAngle * 1.0 = solidAngle
+   static float64_t expectedCodomainMeasure(const sampler_type& s)
+   {
+      return static_cast<float64_t>(s.sphrect.solidAngle);
+   }
 
-	static void logSamplerInfo(nbl::system::ILogger* logger, const sampler_type& s)
-	{
-		using nbl::system::to_string;
-		logger->log("    r0=%s extents=%s solidAngle=%s rcpSolidAngle=%s rcpProjSolidAngle=%s",
-			nbl::system::ILogger::ELL_ERROR,
-			to_string(s.sphrect.r0).c_str(),
-			to_string(s.sphrect.extents).c_str(),
-			to_string(s.sphrect.solidAngle).c_str(),
-			to_string(s.rcpSolidAngle).c_str(),
-			to_string(s.rcpProjSolidAngle).c_str());
-		logger->log("    localReceiverNormal=%s receiverWasBSDF=%u",
-			nbl::system::ILogger::ELL_ERROR,
-			to_string(s.localReceiverNormal).c_str(),
-			static_cast<uint32_t>(s.receiverWasBSDF));
-	}
+   static void logSamplerInfo(nbl::system::ILogger* logger, const sampler_type& s)
+   {
+      using nbl::system::to_string;
+      logger->log("    r0=%s extents=%s solidAngle=%s projSolidAngle=%s receiverNormal=%s",
+         nbl::system::ILogger::ELL_ERROR,
+         to_string(s.sphrect.r0).c_str(),
+         to_string(s.sphrect.extents).c_str(),
+         to_string(s.sphrect.solidAngle).c_str(),
+         to_string(s.projSolidAngle).c_str(),
+         to_string(s.receiverNormal).c_str());
+   }
 };
 
 struct ProjectedSphericalRectangleGrazingConfig
 {
-	using sampler_type = nbl::hlsl::sampling::ProjectedSphericalRectangle<nbl::hlsl::float32_t>;
+   // UsePdfAsWeight=false so receiverNormal and projSolidAngle are populated for logSamplerInfo.
+   using sampler_type = nbl::hlsl::sampling::ProjectedSphericalRectangle<nbl::hlsl::float32_t, false>;
 
-	static constexpr uint32_t numConfigurations = 200;
-	static constexpr uint32_t samplesPerConfig = 20000;
-	static constexpr bool hasMCNormalization = true;
-	static constexpr bool hasGridIntegration = false;
-	// Single-corner bilinear patches (3/4 zero corners) have near-divergent
-	// 1/bilinearPdf near zero-density regions, causing extreme MC variance.
-	// 20k samples can't reliably converge closer than ~25% for these configs.
-	static constexpr float64_t mcNormalizationRelTol = 0.25;
-	static constexpr float64_t gridNormalizationAbsTol = 0.0;
+   static constexpr uint32_t numConfigurations = 200;
+   static constexpr uint32_t samplesPerConfig = 20000;
+   static constexpr bool hasMCNormalization = true;
+   static constexpr bool hasGridIntegration = false;
+   // Single-corner bilinear patches (3/4 zero corners) have near-divergent
+   // 1/bilinearPdf near zero-density regions, causing extreme MC variance.
+   // 20k samples can't reliably converge closer than ~25% for these configs.
+   static constexpr float64_t mcNormalizationRelTol = 0.25;
+   static constexpr float64_t gridNormalizationAbsTol = 0.0;
 
-	static const char* name() { return "ProjectedSphericalRectangle(grazing)"; }
+   static const char* name() { return "ProjectedSphericalRectangle(grazing)"; }
 
-	static sampler_type createRandomSampler(std::mt19937& rng)
-	{
-		nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t> compressed;
-		nbl::hlsl::float32_t3 observer, normal;
-		return createProjectedRectSampler(rng, compressed, observer, normal, generateStressRectangle);
-	}
+   static sampler_type createRandomSampler(std::mt19937& rng)
+   {
+      nbl::hlsl::shapes::CompressedSphericalRectangle<nbl::hlsl::float32_t> compressed;
+      nbl::hlsl::float32_t3 observer, normal;
+      return createProjectedRectSampler(rng, compressed, observer, normal, generateStressRectangle);
+   }
 
-	static nbl::hlsl::float32_t2 randomDomain(std::mt19937& rng) { return uniformRandomDomain<nbl::hlsl::float32_t2>(rng); }
+   static nbl::hlsl::float32_t2 randomDomain(std::mt19937& rng) { return uniformRandomDomain<nbl::hlsl::float32_t2>(rng); }
 
-	static float64_t expectedCodomainMeasure(const sampler_type& s)
-	{
-		return static_cast<float64_t>(s.sphrect.solidAngle);
-	}
+   static float64_t expectedCodomainMeasure(const sampler_type& s)
+   {
+      return static_cast<float64_t>(s.sphrect.solidAngle);
+   }
 
-	static void logSamplerInfo(nbl::system::ILogger* logger, const sampler_type& s)
-	{
-		using nbl::system::to_string;
-		logger->log("    r0=%s extents=%s solidAngle=%s rcpSolidAngle=%s rcpProjSolidAngle=%s",
-			nbl::system::ILogger::ELL_ERROR,
-			to_string(s.sphrect.r0).c_str(),
-			to_string(s.sphrect.extents).c_str(),
-			to_string(s.sphrect.solidAngle).c_str(),
-			to_string(s.rcpSolidAngle).c_str(),
-			to_string(s.rcpProjSolidAngle).c_str());
-		logger->log("    localReceiverNormal=%s receiverWasBSDF=%u",
-			nbl::system::ILogger::ELL_ERROR,
-			to_string(s.localReceiverNormal).c_str(),
-			static_cast<uint32_t>(s.receiverWasBSDF));
-	}
+   static void logSamplerInfo(nbl::system::ILogger* logger, const sampler_type& s)
+   {
+      using nbl::system::to_string;
+      logger->log("    r0=%s extents=%s solidAngle=%s projSolidAngle=%s receiverNormal=%s",
+         nbl::system::ILogger::ELL_ERROR,
+         to_string(s.sphrect.r0).c_str(),
+         to_string(s.sphrect.extents).c_str(),
+         to_string(s.sphrect.solidAngle).c_str(),
+         to_string(s.projSolidAngle).c_str(),
+         to_string(s.receiverNormal).c_str());
+   }
 };
 
 #endif
