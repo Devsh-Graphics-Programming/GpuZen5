@@ -8,12 +8,12 @@ option(ENABLE_DEBUG "Use Debug Nabla for Debug builds" OFF) # default downloads 
 set(CMAKE_CONFIGURATION_TYPES Debug Release RelWithDebInfo)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<AND:$<CONFIG:Debug>,$<BOOL:${ENABLE_DEBUG}>>:Debug>DLL") # match the package crt
 
-file(DOWNLOAD "https://github.com/Devsh-Graphics-Programming/Nabla/releases/download/gpu-zen-2026-12-06/NablaSDK.cmake"
+file(DOWNLOAD "https://github.com/Devsh-Graphics-Programming/Nabla/releases/download/gpu-zen-2026-12-09/NablaSDK.cmake"
     "${CMAKE_BINARY_DIR}/NablaSDK.cmake" # the module verifies the sdk archives
-    EXPECTED_HASH SHA256=04ee66540476d7a21062e95f306849c41333ac0ae7b5dcf56494d4420b2611a3 TLS_VERIFY ON)
+    EXPECTED_HASH SHA256=fa4b88acf95bb26e5d05b150c39eff95e7bfdeb887dd52e72bf90a02f21dcb45 TLS_VERIFY ON)
 include("${CMAKE_BINARY_DIR}/NablaSDK.cmake")
 nabla_acquire_sdk(DEBUG ${ENABLE_DEBUG})
-find_package(Nabla CONFIG REQUIRED COMPONENTS Core NSC)
+find_package(Nabla CONFIG REQUIRED COMPONENTS Core NSC ImGui)
 nabla_prepare_runtime(DESTINATION "${CMAKE_BINARY_DIR}/bin") # copy dlls once and set project-wide lookup
 
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/nabla_pch.cpp" CONTENT "")
