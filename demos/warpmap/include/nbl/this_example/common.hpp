@@ -12,6 +12,6 @@
 // example's own headers
 #include "nbl/ui/ICursorControl.h"
 #include "nbl/ext/ImGui/ImGui.h"
-#include "imgui/imgui_internal.h"
+#include <imgui_internal.h>
 
 #endif // __NBL_THIS_EXAMPLE_COMMON_H_INCLUDED__

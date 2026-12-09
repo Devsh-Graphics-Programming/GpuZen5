@@ -1,8 +1,6 @@
 # Port of Nabla examples_tests/31_HLSLPathTracer
 include("${CMAKE_CURRENT_SOURCE_DIR}/pt.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/pt.variant_ids.cmake")
-include("${PROJECT_SOURCE_DIR}/cmake/imgui.cmake")
-include("${PROJECT_SOURCE_DIR}/cmake/imguizmo.cmake")
 include("${PROJECT_SOURCE_DIR}/cmake/argparse.cmake")
 include("${PROJECT_SOURCE_DIR}/cmake/envmap_warp.cmake")
 
@@ -10,9 +8,9 @@ nabla_add_example(warpmap_demo main.cpp)
 target_include_directories(warpmap_demo PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"            # "app_resources/hlsl/*.hlsl"
     "${CMAKE_CURRENT_SOURCE_DIR}/include")   # "nbl/this_example/*"
-# FullScreenTriangle comes with Nabla::Nabla's interface link libraries
+# FullScreenTriangle comes with Nabla::Nabla's interface link libraries; ImGui and ImGuizmo come with the SDK ImGui component
 target_link_libraries(warpmap_demo PRIVATE
-    nbl_ext_imgui imguizmo argparse nbl_envmap_warp nlohmann_json::nlohmann_json)
+    Nabla::ext::ImGUI argparse nbl_envmap_warp nlohmann_json::nlohmann_json)
 target_compile_definitions(warpmap_demo PRIVATE PATH_TRACER_BUILD_CONFIG_NAME="$<CONFIG>")
 
 # swaps the procedural scene for a Cornell box (app_resources/hlsl/scene_base.hlsl) and moves the default camera and light to fit it

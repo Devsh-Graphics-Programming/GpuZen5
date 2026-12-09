@@ -5,8 +5,8 @@
 
 #include "nbl/ext/ImGui/ImGui.h"
 
-#include "imgui/imgui_internal.h"
-#include "imguizmo/ImGuizmo.h"
+#include <imgui_internal.h>
+#include <ImGuizmo.h>
 
 struct TransformRequestParams
 {
