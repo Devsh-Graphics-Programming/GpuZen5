@@ -1,0 +1,5 @@
+outs:
+- md5: ff836f6aaf4e1ae3532d812dc8dc1bb0
+  size: 33571147
+  hash: md5
+  path: envmap_2.exr

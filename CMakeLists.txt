@@ -15,6 +15,11 @@ FetchContent_Declare(json
     URL_HASH SHA256=4b92eb0c06d10683f7447ce9406cb97cd4b453be18d7279320f7b2f025c10187)
 FetchContent_MakeAvailable(json)
 
+option(WITH_ASSETS "Fetch assets for the demos" ON)
+if (WITH_ASSETS)
+    add_subdirectory(cmake/assets)
+endif()
+
 include_directories("${PROJECT_SOURCE_DIR}/common") 
 
 add_subdirectory(demos)
