@@ -1,0 +1,5 @@
+outs:
+- md5: 806c12f4fc8b4856bfba1fbe4b2e0dd8
+  size: 10413115
+  hash: md5
+  path: newscene_inside.serialized

@@ -1,0 +1,5 @@
+outs:
+- md5: a6e5304e9326e3495975920e9cfeeee8
+  size: 32077
+  hash: md5
+  path: climate_ceiling_180_mask.png

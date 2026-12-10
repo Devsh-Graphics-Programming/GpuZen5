@@ -1,0 +1,5 @@
+outs:
+- md5: d0f75ab430ad690e7ae0b1440b2cd093
+  size: 65461
+  hash: md5
+  path: skinnet_mask.jpg
