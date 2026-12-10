@@ -17,7 +17,7 @@ FetchContent_MakeAvailable(json)
 
 option(WITH_ASSETS "Fetch assets for the demos" ON)
 if (WITH_ASSETS)
-    add_subdirectory(cmake/assets EXCLUDE_FROM_ALL)
+    add_subdirectory(cmake/assets)
 endif()
 
 include_directories("${PROJECT_SOURCE_DIR}/common") 

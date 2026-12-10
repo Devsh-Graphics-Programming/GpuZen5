@@ -6,13 +6,11 @@ include("${nam_SOURCE_DIR}/nam.cmake")
 
 set(ZEN_ASSET_CACHE_DIR "" CACHE PATH "Override the default NAM cache directory")
 
-nam_add_channel_target(
-    TARGET zen_assets
+nam_materialize_channel_now(
     CHANNEL assets
     MANIFEST_ROOT "${PROJECT_SOURCE_DIR}/manifests"
     REPO Devsh-Graphics-Programming/GpuZen5
     TAG assets-v1
     DESTINATION_ROOT "${CMAKE_BINARY_DIR}/bin"
     CACHE_ROOT "${ZEN_ASSET_CACHE_DIR}"
-    SHOW_PROGRESS OFF
     FLAT_RELEASE_ASSET_NAMES_HEX)
