@@ -9,9 +9,9 @@ option(USE_RELEASE_NSC "Use Release NSC in every build configuration" ON)
 set(CMAKE_CONFIGURATION_TYPES Debug Release RelWithDebInfo)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<AND:$<CONFIG:Debug>,$<BOOL:${ENABLE_DEBUG}>>:Debug>DLL") # match the package crt
 
-file(DOWNLOAD "https://github.com/Devsh-Graphics-Programming/Nabla/releases/download/gpu-zen-2026-12-06/NablaSDK.cmake"
+file(DOWNLOAD "https://github.com/Devsh-Graphics-Programming/Nabla/releases/download/gpu-zen-2026-12-10.2/NablaSDK.cmake"
     "${CMAKE_BINARY_DIR}/NablaSDK.cmake" # the module verifies the sdk archives
-    EXPECTED_HASH SHA256=04ee66540476d7a21062e95f306849c41333ac0ae7b5dcf56494d4420b2611a3 TLS_VERIFY ON)
+    EXPECTED_HASH SHA256=660792cf5991c40368fb66665fe5f6575c7431834c917e72237ddcd2135c2e7b TLS_VERIFY ON)
 include("${CMAKE_BINARY_DIR}/NablaSDK.cmake")
 nabla_acquire_sdk(DEBUG ${ENABLE_DEBUG})
 find_package(Nabla CONFIG REQUIRED COMPONENTS Core NSC)
