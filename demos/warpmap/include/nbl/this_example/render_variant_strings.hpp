@@ -44,7 +44,7 @@ struct to_string_helper<E_POLYGON_METHOD>
 		case EPM_PROJECTED_SOLID_ANGLE:
 			return "Projected Solid Angle";
 		case EPM_BXDF_PROJECTED_SOLID_ANGLE:
-			return "BxDF Projected Solid Angle";
+			return "LTC";
 		default:
 			return "ERROR (method)";
 		}

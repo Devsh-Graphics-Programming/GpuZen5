@@ -1834,6 +1834,8 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         return EPM_SOLID_ANGLE;
       if (normalized == "projectedsolidangle" || normalized == "projected" || normalized == "epmprojectedsolidangle")
         return EPM_PROJECTED_SOLID_ANGLE;
+      if (normalized == "ltc")
+        return EPM_BXDF_PROJECTED_SOLID_ANGLE;
       return std::nullopt;
     }
 
@@ -1895,7 +1897,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         .help("Select startup geometry: sphere, triangle, rectangle");
       parser.add_argument("--method")
         .nargs(1)
-        .help("Select startup method: area, solid-angle, projected-solid-angle");
+        .help("Select startup method: area, solid-angle, projected-solid-angle, ltc (triangle or rectangle)");
       parser.add_argument("--spp")
         .scan<'i', int>()
         .help("Override startup samples per pixel");
