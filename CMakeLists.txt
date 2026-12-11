@@ -26,8 +26,9 @@ if (WITH_ASSETS)
     add_subdirectory(cmake/assets)
 endif()
 
-include_directories("${PROJECT_SOURCE_DIR}/common") 
+include_directories("${PROJECT_SOURCE_DIR}/common")
 
+add_subdirectory(common/geometry)
 add_subdirectory(demos)
 
 #[==[
