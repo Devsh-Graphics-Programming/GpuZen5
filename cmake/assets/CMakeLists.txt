@@ -1,6 +1,6 @@
 FetchContent_Declare(nam
-    URL https://codeload.github.com/Devsh-Graphics-Programming/Nabla-Asset-Module/tar.gz/30dc15528a8a377d1abdfa8039aae5af725dae70
-    URL_HASH SHA256=ebc1fcbf10b2942e5cbaea2520c4b5473e177072a848feb3b22652df6f880996)
+    URL https://codeload.github.com/Devsh-Graphics-Programming/Nabla-Asset-Module/tar.gz/e4195033e640dc42b2207ae35f3a9cba70687aa2
+    URL_HASH SHA256=075e644201900d2cc5d5fc69eb168e3a502b8b3e490f03ef19b981f6d6a86a05)
 FetchContent_MakeAvailable(nam)
 include("${nam_SOURCE_DIR}/nam.cmake")
 
