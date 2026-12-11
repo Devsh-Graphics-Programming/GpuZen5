@@ -1,0 +1,5 @@
+outs:
+- md5: ea129ba53176cd7d5f9687a4456c74b0
+  size: 1003
+  hash: md5
+  path: render_cube_lh.xml

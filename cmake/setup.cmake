@@ -5,6 +5,7 @@ if(MSVC AND CMAKE_GENERATOR MATCHES "^Visual Studio")
 endif()
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin>") # the genex stops vs from adding Debug/Release subdirs
 option(ENABLE_DEBUG "Use Debug Nabla for Debug builds" OFF) # default downloads only Release /MD and maps all configs to it, enable Debug /MDd only when needed
+option(USE_RELEASE_NSC "Use Release NSC in every build configuration" ON)
 set(CMAKE_CONFIGURATION_TYPES Debug Release RelWithDebInfo)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<AND:$<CONFIG:Debug>,$<BOOL:${ENABLE_DEBUG}>>:Debug>DLL") # match the package crt
 
@@ -14,6 +15,12 @@ file(DOWNLOAD "https://github.com/Devsh-Graphics-Programming/Nabla/releases/down
 include("${CMAKE_BINARY_DIR}/NablaSDK.cmake")
 nabla_acquire_sdk(DEBUG ${ENABLE_DEBUG})
 find_package(Nabla CONFIG REQUIRED COMPONENTS Core NSC ImGui Cameras)
+if(USE_RELEASE_NSC)
+    foreach(config IN ITEMS ${CMAKE_CONFIGURATION_TYPES} ${CMAKE_BUILD_TYPE} NOCONFIG)
+        string(TOUPPER "${config}" config_upper)
+        set_property(TARGET Nabla::nsc PROPERTY "MAP_IMPORTED_CONFIG_${config_upper}" Release)
+    endforeach()
+endif()
 nabla_prepare_runtime(DESTINATION "${CMAKE_BINARY_DIR}/bin") # copy dlls once and set project-wide lookup
 
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/nabla_pch.cpp" CONTENT "")

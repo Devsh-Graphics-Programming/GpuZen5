@@ -33,6 +33,11 @@ jobs:
         with:
           path: build/nabla
           key: nabla-sdk-windows-x64-${{ matrix.variant.debug }}-${{ hashFiles('cmake/setup.cmake') }}
+      - uses: actions/cache@v6.1.0
+        with:
+          path: build/nam-cache
+          key: zen-assets-${{ hashFiles('cmake/assets/CMakeLists.txt', 'manifests/**/*.dvc') }}
+          restore-keys: zen-assets-
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -49,7 +54,9 @@ jobs:
             ccache
             cl
             link
-      - run: cmake -S . -B build -G "${{ matrix.generator }}" -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DENABLE_DEBUG=${{ matrix.variant.debug }} -DNABLA_FIND_PACKAGE_VERBOSE=ON -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded --profiling-format=google-trace --profiling-output=cmake-profile.json
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cmake -S . -B build -G "${{ matrix.generator }}" -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DENABLE_DEBUG=${{ matrix.variant.debug }} -DNABLA_FIND_PACKAGE_VERBOSE=ON -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded "-DZEN_ASSET_CACHE_DIR=$env:GITHUB_WORKSPACE/build/nam-cache" --profiling-format=google-trace --profiling-output=cmake-profile.json
       - run: cmake --build build --config ${{ matrix.variant.config }} --parallel ${{ startsWith(matrix.generator, 'Visual Studio') && '-- "/p:CLToolPath=$env:CCACHE_CL_TOOL_PATH" /p:UseMultiToolTask=true' || '' }}
       - uses: actions/upload-artifact@v7
         if: always()

@@ -1,0 +1,5 @@
+outs:
+- md5: 614161f95b8ec8bb111c1e9d770ca655
+  size: 1648
+  hash: md5
+  path: LICENSE.md

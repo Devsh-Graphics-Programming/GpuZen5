@@ -21,6 +21,11 @@ FetchContent_Declare(portable-file-dialogs
     URL_HASH SHA256=db57f02a45b169613c41d1fb94edab5f03020cc5cdc5033f538c08b4982cd5d4)
 FetchContent_MakeAvailable(portable-file-dialogs)
 
+option(WITH_ASSETS "Fetch assets for the demos" ON)
+if (WITH_ASSETS)
+    add_subdirectory(cmake/assets)
+endif()
+
 include_directories("${PROJECT_SOURCE_DIR}/common") 
 
 add_subdirectory(demos)
