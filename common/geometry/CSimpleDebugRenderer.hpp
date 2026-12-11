@@ -120,8 +120,9 @@ class CSimpleDebugRenderer final : public core::IReferenceCounted
 			// load shader
 			smart_refctd_ptr<IShader> shader;
 			{
-				auto key = "nbl/examples/" + geometry::builtin::get_spirv_key<"shaders/geometry/unified">(device);
-				const auto bundle = assMan->getAsset(key.data(), {});
+				auto key = geometry::builtin::get_spirv_key<"shaders/geometry/unified">(device);
+				auto shaderPath = nbl::system::executableDirectory() / "app_resources/geometry/shaders" / key.c_str();
+				const auto bundle = assMan->getAsset(shaderPath.string(), {});
 
 				const auto contents = bundle.getContents();
 				if (contents.empty() || bundle.getAssetType()!=IAsset::ET_SHADER)

@@ -211,8 +211,6 @@ public:
         if (!m_args.headless && !m_presenter)
             return logFail("Failed to create CWindowPresenter");
 
-        sharedInputCWD = nbl::system::executableDirectory();
-
         //
         m_renderer = CRenderer::create({ {.graphicsQueue = getGraphicsQueue(),
                                             .computeQueue = getComputeQueue(),
@@ -239,7 +237,7 @@ public:
         // TODO: tmp code
         {
             m_api->startCapture();
-            m_currentScenePath = (sharedInputCWD / "assets/mitsuba/ditt" / (m_args.scene.empty() ? std::string("render_720p.xml") : m_args.scene)).string();
+            m_currentScenePath = (assetPath("mitsuba/ditt") / (m_args.scene.empty() ? std::string("render_720p.xml") : m_args.scene)).string();
             m_currentScene = m_renderer->createScene(
                 { .load = m_sceneLoader->load({.relPath = m_currentScenePath, .workingDirectory = localOutputCWD }), .converter = nullptr });
             auto scene_daily_pt = m_currentScene;
@@ -248,7 +246,7 @@ public:
             // but still need to support archive mount for cmdline load
 #if 0 // this particular zip goes down an unsupported path in our zip loader
             auto scene_bedroom = m_sceneLoader->load({
-               .relPath = sharedInputCWD / "assets/mitsuba/bedroom.zip/scene.xml",
+               .relPath = assetPath("mitsuba/bedroom.zip/scene.xml"),
                .workingDirectory = localOutputCWD
                 });
 #endif
