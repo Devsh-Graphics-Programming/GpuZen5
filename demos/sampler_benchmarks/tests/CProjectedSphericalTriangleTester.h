@@ -87,7 +87,7 @@ private:
 struct ProjectedSphericalTrianglePropertyConfig
 {
 	// UsePdfAsWeight=false so receiverNormal is populated for logSamplerInfo.
-	using sampler_type = nbl::hlsl::sampling::ProjectedSphericalTriangle<nbl::hlsl::float32_t, false>;
+	using sampler_type = nbl::hlsl::sampling::ProjectedSphericalTriangle<nbl::hlsl::float32_t, sampling::SWM_PROJECTED_SOLID_ANGLE>;
 
 	static constexpr uint32_t numConfigurations = 200;
 	static constexpr uint32_t samplesPerConfig = 20000;
@@ -132,7 +132,7 @@ struct ProjectedSphericalTrianglePropertyConfig
 struct ProjectedSphericalTriangleGrazingConfig
 {
 	// UsePdfAsWeight=false so receiverNormal is populated for logSamplerInfo.
-	using sampler_type = nbl::hlsl::sampling::ProjectedSphericalTriangle<nbl::hlsl::float32_t, false>;
+	using sampler_type = nbl::hlsl::sampling::ProjectedSphericalTriangle<nbl::hlsl::float32_t, sampling::SWM_PROJECTED_SOLID_ANGLE>;
 
 	static constexpr uint32_t numConfigurations = 200;
 	static constexpr uint32_t samplesPerConfig = 20000;
