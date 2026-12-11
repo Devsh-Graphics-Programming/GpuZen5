@@ -162,7 +162,7 @@ bool CWindowPresenter::init_impl(CRenderer* renderer)
 	}
 
 	// present pipeline
-	if (auto shader=renderer->loadPrecompiledShader<"present_default">(assMan,device,logger.get().get()); shader)
+	if (auto shader=renderer->loadPrecompiledShader<"present_default">(assMan,renderer->getCreationParams().shaderLoadParams,device,logger.get().get()); shader)
 	{
 		const IGPUPipelineBase::SShaderSpecInfo fragSpec = {
 			.shader = shader.get(),
