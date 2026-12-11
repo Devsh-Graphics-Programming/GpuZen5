@@ -30,6 +30,11 @@ class ZenBuiltinResourcesApplication : public virtual nbl::application_templates
             return std::filesystem::exists(file) ? file : nbl::system::path(ZEN_SOURCE_RESOURCES) / relative;
         }
 
+        inline nbl::system::path assetPath(const nbl::system::path& relative)
+        {
+            return nbl::system::executableDirectory() / "assets" / relative;
+        }
+
         auto shaderLoadParams() const
         {
             nbl::asset::IAssetLoader::SAssetLoadParams lp = {};
