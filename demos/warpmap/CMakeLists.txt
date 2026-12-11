@@ -20,6 +20,18 @@ NBL_CREATE_RESOURCE_ARCHIVE(
 option(WARPMAP_CORNELL_BOX "Start warpmap in the Cornell box scene" ON)
 target_compile_definitions(warpmap_demo PRIVATE PT_CORNELL_BOX_DEFAULT=$<BOOL:${WARPMAP_CORNELL_BOX}>)
 
+set(PT_CACHE_ROOT "pipeline/cache" CACHE STRING
+    "Relative cache root written to path_tracer.runtime.json next to the executable. Empty disables it and falls back to --pipeline-cache-dir or LocalAppData.")
+if(IS_ABSOLUTE "${PT_CACHE_ROOT}")
+    message(FATAL_ERROR "PT_CACHE_ROOT must stay relative because the runtime resolves it against path_tracer.runtime.json")
+endif()
+if(NOT PT_CACHE_ROOT STREQUAL "")
+    string(REPLACE "\\" "/" PT_CACHE_ROOT_JSON "${PT_CACHE_ROOT}")
+    configure_file(path_tracer.runtime.json.in "${CMAKE_CURRENT_BINARY_DIR}/path_tracer.runtime.json" @ONLY)
+    file(GENERATE OUTPUT "$<TARGET_FILE_DIR:warpmap_demo>/path_tracer.runtime.json"
+                  INPUT "${CMAKE_CURRENT_BINARY_DIR}/path_tracer.runtime.json")
+endif()
+
 set(PT_SPIRV_DIR "${CMAKE_BINARY_DIR}/bin/app_resources/warpmap_demo/shaders")
 set(PT_JSON "")
 foreach(geometry IN ITEMS sphere triangle rectangle)
