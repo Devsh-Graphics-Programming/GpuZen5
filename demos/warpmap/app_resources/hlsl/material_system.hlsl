@@ -52,8 +52,7 @@ struct MaterialSystem
     bxdfnode_type getBxDFNode(material_id_type matID, NBL_REF_ARG(anisotropic_interaction_type) interaction) NBL_CONST_MEMBER_FUNC
     {
         interaction.isotropic.b_isMaterialBSDF = isBSDF(matID);
-        if (bxdfs[matID.id].materialType == MaterialType::DIELECTRIC)
-            setMonochromeEta(matID, interaction.getLuminosityContributionHint());
+        setMonochromeEta(matID, interaction.getLuminosityContributionHint());
         return bxdfs[matID.id];
     }
 
