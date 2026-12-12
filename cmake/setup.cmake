@@ -35,5 +35,6 @@ function(nabla_add_example target) # keep it simple, name + sources and project-
     set_target_properties(${target} PROPERTIES DEBUG_POSTFIX _d RELWITHDEBINFO_POSTFIX _rwdi VS_DEBUGGER_WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}) # same bin directory, different names per config
     target_compile_definitions(${target} PRIVATE
         ZEN_DEMO_NAME="${target}"
+        ZEN_BUILD_CONFIG_NAME="$<CONFIG>"
         ZEN_SOURCE_RESOURCES="${CMAKE_CURRENT_SOURCE_DIR}/app_resources")
 endfunction()

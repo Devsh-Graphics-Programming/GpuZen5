@@ -1,0 +1,40 @@
+#ifndef _NBL_THIS_EXAMPLE_PATH_TRACER_PIPELINE_STATE_HPP_INCLUDED_
+#define _NBL_THIS_EXAMPLE_PATH_TRACER_PIPELINE_STATE_HPP_INCLUDED_
+
+
+#include "CachedPipelineState.hpp"
+#include "nbl/this_example/render_variant_enums.hlsl"
+
+
+namespace nbl::this_example
+{
+using pipeline_future_t = examples::common::pipeline_future_t;
+using cached_pipeline_storage_traits_t = examples::common::SRenderPipelineStorage<ELG_COUNT, EPM_COUNT>;
+using shader_array_t = typename cached_pipeline_storage_traits_t::shader_array_t;
+using pipeline_method_array_t = typename cached_pipeline_storage_traits_t::pipeline_method_array_t;
+using pipeline_future_method_array_t = typename cached_pipeline_storage_traits_t::pipeline_future_method_array_t;
+using pipeline_array_t = typename cached_pipeline_storage_traits_t::pipeline_array_t;
+using pipeline_future_array_t = typename cached_pipeline_storage_traits_t::pipeline_future_array_t;
+
+using SRenderPipelineStorage = examples::common::SRenderPipelineStorage<ELG_COUNT, EPM_COUNT>;
+
+using SResolvePipelineState = examples::common::SResolvePipelineState;
+struct SWarmupJob
+{
+  enum class E_TYPE : uint8_t
+  {
+    Render,
+    Resolve
+  };
+
+  E_TYPE type = E_TYPE::Render;
+  E_LIGHT_GEOMETRY geometry = {};
+  bool rwmc = false;
+  E_POLYGON_METHOD method = {};
+  bool cornellBox = false;
+};
+using SPipelineCacheState = examples::common::SPipelineCacheState<SWarmupJob>;
+using SStartupLogState = examples::common::SStartupLogState;
+}
+
+#endif
