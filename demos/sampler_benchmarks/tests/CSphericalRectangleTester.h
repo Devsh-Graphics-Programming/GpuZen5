@@ -54,7 +54,7 @@ private:
 		// divisor, amplified in the reciprocal.
 		VERIFY_FIELDS(pass, expected, actual, iteration, seed, testType,
 			FieldCheck{"SphericalRectangle::generate",              &R::generated,      5e-4, 2e-2},
-			FieldCheck{"SphericalRectangle::generateSurfaceOffset", &R::surfaceOffset,  5e-4, 2e-2},
+			FieldCheck{"SphericalRectangle::generateLocalBasisXY",  &R::localBasisXY,   5e-4, 2e-2},
 			FieldCheck{"SphericalRectangle::generateNormalizedLocal", &R::normalizedLocal, 5e-4, 2e-2},
 			FieldCheck{"SphericalRectangle::generateNormalizedLocal::hitDist", &R::hitDist, 5e-4, 2e-2},
 			FieldCheck{"SphericalRectangle::generateUnnormalized",  &R::unnormalized,   5e-4, 2e-2},
@@ -70,12 +70,13 @@ private:
 		pass &= verifyTestValue("SphericalRectangle::pdf consistency", actual.forwardPdf, actual.backwardPdf, iteration, seed, testType, 1e-5, 1e-5);
 		pass &= verifyTestValue("SphericalRectangle::weight consistency", actual.forwardWeight, actual.backwardWeight, iteration, seed, testType, 1e-5, 1e-5);
 
-		// surfaceOffset must land inside the rectangle
-		if (actual.surfaceOffset.x < 0.0f || actual.surfaceOffset.x > actual.extents.x ||
-			actual.surfaceOffset.y < 0.0f || actual.surfaceOffset.y > actual.extents.y)
+		// localBasisXY must land inside [r0.xy, r1.xy]
+		if (actual.localBasisXY.x < actual.r0XY.x || actual.localBasisXY.x > actual.r1XY.x ||
+			actual.localBasisXY.y < actual.r0XY.y || actual.localBasisXY.y > actual.r1XY.y)
 		{
 			pass = false;
-			printTestFail("SphericalRectangle::generateSurfaceOffset (inside rect bounds)", actual.extents, actual.surfaceOffset, iteration, seed, testType, 0.0, 0.0);
+			const nbl::hlsl::float32_t2 expectedClamped = nbl::hlsl::clamp(actual.localBasisXY, actual.r0XY, actual.r1XY);
+			printTestFail("SphericalRectangle::generateLocalBasisXY (inside rect bounds)", expectedClamped, actual.localBasisXY, iteration, seed, testType, 0.0, 0.0);
 		}
 
 		// generate must be unit length
@@ -84,8 +85,8 @@ private:
 			pass &= verifyTestValue("SphericalRectangle::generate (unit length)", dirLen, 1.0f, iteration, seed, testType, 1e-5, 1e-4);
 		}
 
-		// generate must agree with generateSurfaceOffset (reference direction from normalized local point)
-		pass &= verifyTestValue("SphericalRectangle::generate vs generateSurfaceOffset", actual.generated, actual.referenceDirection, iteration, seed, testType, 5e-5, 5e-3);
+		// generate must agree with generateLocalBasisXY (reference direction from normalized local point)
+		pass &= verifyTestValue("SphericalRectangle::generate vs generateLocalBasisXY", actual.generated, actual.referenceDirection, iteration, seed, testType, 5e-5, 5e-3);
 
 		// generateNormalizedLocal: must be unit length (in local frame)
 		{
