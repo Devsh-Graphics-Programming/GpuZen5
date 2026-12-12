@@ -6,7 +6,6 @@
 #include "app_resources/hlsl/common.hlsl"
 #include "app_resources/hlsl/benchmark/common.hlsl"
 #include "app_resources/hlsl/silhouette.hlsl"
-#include "app_resources/hlsl/parallelogram_sampling.hlsl"
 #include "app_resources/hlsl/pyramid_sampling.hlsl"
 #include "app_resources/hlsl/triangle_sampling.hlsl"
 #include "app_resources/hlsl/obb_face_sampling.hlsl"
@@ -193,8 +192,6 @@ void main()
       sink ^= runCreateAndSample<SphericalPyramid<false, sampling::ProjectedSphericalRectangle<float32_t, false> >, true>(creations, rng, rcpU32, invocationID, rndOffset);
    else if ((benchmarkMode & SAMPLING_MODE_FLAGS::FLAG_TRIANGLE) != 0u)
       sink ^= runCreateAndSample<TriangleFanSampler<(benchmarkMode & SAMPLING_MODE_FLAGS::FLAG_PROJECTED) != 0u> >(creations, rng, rcpU32, invocationID, rndOffset);
-   else if (benchmarkMode == SAMPLING_MODE_FLAGS::PROJECTED_PARALLELOGRAM_SOLID_ANGLE)
-      sink ^= runCreateAndSample<Parallelogram>(creations, rng, rcpU32, invocationID, rndOffset);
    else if (benchmarkMode == SAMPLING_MODE_FLAGS::BILINEAR_FROM_PYRAMID)
       sink ^= runCreateAndSample<SphericalPyramid<false, BilinearSampler> >(creations, rng, rcpU32, invocationID, rndOffset);
    else if (benchmarkMode == SAMPLING_MODE_FLAGS::OBB_FACE_DIRECT)

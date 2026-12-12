@@ -22,7 +22,6 @@ enum SAMPLING_MODE_FLAGS : uint32_t
    // ---- family flags (which underlying geometry/sampler family) ----
    FLAG_PYRAMID       = 0x100,
    FLAG_TRIANGLE      = 0x200,
-   FLAG_PARALLELOGRAM = 0x400,
    FLAG_SILHOUETTE    = 0x800,
    FLAG_OBB_FACE      = 0x10000,
    FLAG_OBB_AXES      = 0x20000,
@@ -45,20 +44,18 @@ enum SAMPLING_MODE_FLAGS : uint32_t
    TRIANGLE_SOLID_ANGLE                = 3 | FLAG_TRIANGLE,
    TRIANGLE_PROJECTED_SOLID_ANGLE      = 4 | FLAG_TRIANGLE | FLAG_PROJECTED,
 
-   PROJECTED_PARALLELOGRAM_SOLID_ANGLE = 5 | FLAG_PARALLELOGRAM,
+   BILINEAR_FROM_PYRAMID               = 5 | FLAG_PYRAMID | FLAG_BILINEAR,
 
-   BILINEAR_FROM_PYRAMID               = 6 | FLAG_PYRAMID | FLAG_BILINEAR,
+   OBB_FACE_DIRECT                     = 6 | FLAG_OBB_FACE,
 
-   OBB_FACE_DIRECT                     = 7 | FLAG_OBB_FACE,
-
-   PROJ_SPH_RECT_MIS_FROM_PYRAMID      = 8 | FLAG_PYRAMID | FLAG_PROJECTED | FLAG_MIS_WEIGHT,
+   PROJ_SPH_RECT_MIS_FROM_PYRAMID      = 7 | FLAG_PYRAMID | FLAG_PROJECTED | FLAG_MIS_WEIGHT,
 
    // creation-only modes must stay last, CountWithoutCreateOnly relies on it
-   SILHOUETTE_CREATION_ONLY            = 9 | FLAG_SILHOUETTE | FLAG_CREATE_ONLY,
-   PYRAMID_CREATION_ONLY               = 10 | FLAG_PYRAMID | FLAG_CREATE_ONLY,
-   CALIPER_PYRAMID_CREATION_ONLY       = 11 | FLAG_PYRAMID | FLAG_CALIPER | FLAG_CREATE_ONLY,
+   SILHOUETTE_CREATION_ONLY            = 8 | FLAG_SILHOUETTE | FLAG_CREATE_ONLY,
+   PYRAMID_CREATION_ONLY               = 9 | FLAG_PYRAMID | FLAG_CREATE_ONLY,
+   CALIPER_PYRAMID_CREATION_ONLY       = 10 | FLAG_PYRAMID | FLAG_CALIPER | FLAG_CREATE_ONLY,
 
-   Count = 12,  // count of distinct dense IDs
+   Count = 11,  // count of distinct dense IDs
    CountWithoutCreateOnly = Count - 3 // count of modes that aren't "creation only" (i.e. that produce samples)
 };
 
@@ -72,13 +69,12 @@ constexpr SAMPLING_MODE_FLAGS kAllModes[SAMPLING_MODE_FLAGS::Count] = {
    SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_FROM_PYRAMID,           // dense 2
    SAMPLING_MODE_FLAGS::TRIANGLE_SOLID_ANGLE,                 // dense 3
    SAMPLING_MODE_FLAGS::TRIANGLE_PROJECTED_SOLID_ANGLE,       // dense 4
-   SAMPLING_MODE_FLAGS::PROJECTED_PARALLELOGRAM_SOLID_ANGLE,  // dense 5
-   SAMPLING_MODE_FLAGS::BILINEAR_FROM_PYRAMID,                // dense 6
-   SAMPLING_MODE_FLAGS::OBB_FACE_DIRECT,                      // dense 7
-   SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_MIS_FROM_PYRAMID,       // dense 8
-   SAMPLING_MODE_FLAGS::SILHOUETTE_CREATION_ONLY,             // dense 9
-   SAMPLING_MODE_FLAGS::PYRAMID_CREATION_ONLY,                // dense 10
-   SAMPLING_MODE_FLAGS::CALIPER_PYRAMID_CREATION_ONLY,        // dense 11
+   SAMPLING_MODE_FLAGS::BILINEAR_FROM_PYRAMID,                // dense 5
+   SAMPLING_MODE_FLAGS::OBB_FACE_DIRECT,                      // dense 6
+   SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_MIS_FROM_PYRAMID,       // dense 7
+   SAMPLING_MODE_FLAGS::SILHOUETTE_CREATION_ONLY,             // dense 8
+   SAMPLING_MODE_FLAGS::PYRAMID_CREATION_ONLY,                // dense 9
+   SAMPLING_MODE_FLAGS::CALIPER_PYRAMID_CREATION_ONLY,        // dense 10
 };
 #endif
 
@@ -117,18 +113,6 @@ struct ResultData
       float32_t solidAngles[5];
       float32_t totalSolidAngles;
    } triangleFan;
-
-   struct ParallelogramData
-   {
-      float32_t2 corners[4];
-      uint32_t edgeIsConvex[4];
-      uint32_t n3Mask;
-      uint32_t doesNotBound;
-      uint32_t failedVertexIndex;
-      uint32_t verticesInside;
-      uint32_t edgesInside;
-      float32_t area;
-   } parallelogram;
 
    struct PyramidData
    {

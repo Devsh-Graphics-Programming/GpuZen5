@@ -13,7 +13,6 @@ using namespace ext::FullScreenTriangle;
 #include "utils.hlsl"
 #include "silhouette.hlsl"
 #include "triangle_sampling.hlsl"
-#include "parallelogram_sampling.hlsl"
 #include "pyramid_sampling.hlsl"
 #include "obb_face_sampling.hlsl"
 
@@ -24,7 +23,6 @@ static const SAMPLING_MODE_FLAGS samplingMode = SAMPLING_MODE_FLAGS_CONST;
 template<SAMPLING_MODE_FLAGS Mode> struct SelectSampler;
 template<> struct SelectSampler<SAMPLING_MODE_FLAGS::TRIANGLE_SOLID_ANGLE>                { using type = TriangleFanSampler<false>; };
 template<> struct SelectSampler<SAMPLING_MODE_FLAGS::TRIANGLE_PROJECTED_SOLID_ANGLE>      { using type = TriangleFanSampler<true>; };
-template<> struct SelectSampler<SAMPLING_MODE_FLAGS::PROJECTED_PARALLELOGRAM_SOLID_ANGLE> { using type = Parallelogram; };
 template<> struct SelectSampler<SAMPLING_MODE_FLAGS::SPH_RECT_FROM_PYRAMID>               { using type = SphericalPyramid<false, sampling::SphericalRectangle<float32_t> >; };
 template<> struct SelectSampler<SAMPLING_MODE_FLAGS::PYRAMID_CREATION_ONLY>               { using type = SphericalPyramid<false, sampling::SphericalRectangle<float32_t> >; };
 template<> struct SelectSampler<SAMPLING_MODE_FLAGS::SPH_RECT_FROM_CALIPER_PYRAMID>       { using type = SphericalPyramid<true, sampling::SphericalRectangle<float32_t> >; };
@@ -33,7 +31,7 @@ template<> struct SelectSampler<SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_FROM_PYRAMID>
 template<> struct SelectSampler<SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_MIS_FROM_PYRAMID>      { using type = SphericalPyramid<false, sampling::ProjectedSphericalRectangle<float32_t, false> >; };
 template<> struct SelectSampler<SAMPLING_MODE_FLAGS::BILINEAR_FROM_PYRAMID>              { using type = SphericalPyramid<false, BilinearSampler>; };
 template<> struct SelectSampler<SAMPLING_MODE_FLAGS::OBB_FACE_DIRECT>                     { using type = OBBFaceSampler; };
-template<> struct SelectSampler<SAMPLING_MODE_FLAGS::SILHOUETTE_CREATION_ONLY>            { using type = Parallelogram; };
+template<> struct SelectSampler<SAMPLING_MODE_FLAGS::SILHOUETTE_CREATION_ONLY>            { using type = SphericalPyramid<false, sampling::SphericalRectangle<float32_t> >; };
 
 using SelectedSampler = typename SelectSampler<SAMPLING_MODE_FLAGS_CONST>::type;
 
