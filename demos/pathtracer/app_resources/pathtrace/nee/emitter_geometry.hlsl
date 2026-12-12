@@ -99,7 +99,7 @@ struct SEmitterRayQueryRecord
 struct STriangleEmitter
 {
    using sphtri_sampler_t           = sampling::SphericalTriangle<float32_t, sampling::STA_ARVO, NBL_NEE_SPHTRI_AREA_FALLBACK != 0>;
-   using projected_sphtri_sampler_t = sampling::ProjectedSphericalTriangle<float32_t, true, NBL_NEE_SPHTRI_AREA_FALLBACK != 0>;
+   using projected_sphtri_sampler_t = sampling::ProjectedSphericalTriangle<float32_t, sampling::SWM_PDF, NBL_NEE_SPHTRI_AREA_FALLBACK != 0>;
 
    static STriangleEmitter create(const uint32_t emitterID)
    {
