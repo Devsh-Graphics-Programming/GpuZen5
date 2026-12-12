@@ -9,165 +9,202 @@ namespace nbl::examples
 
 class InputSystem : public core::IReferenceCounted
 {
-	public:
-		template <class ChannelType>
-		struct Channels
-		{
-			core::mutex lock;
-			std::condition_variable added;
-			core::vector<core::smart_refctd_ptr<ChannelType>> channels;
-			core::vector<std::chrono::microseconds> timeStamps;
-			uint32_t defaultChannelIndex = 0;
-		};
-		template <class ChannelType>
-		struct ChannelReader
-		{
-			template<typename F>
-			inline void consumeEvents(F&& processFunc, system::logger_opt_ptr logger=nullptr)
-			{
-				auto events = channel->getEvents();
-				const auto frontBufferCapacity = channel->getFrontBufferCapacity();
-				if (events.size()>consumedCounter+frontBufferCapacity)
-				{
-					logger.log(
-						"Detected overflow, %d unconsumed events in channel of size %d!",
-						system::ILogger::ELL_ERROR,events.size()-consumedCounter,frontBufferCapacity
-					);
-					consumedCounter = events.size()-frontBufferCapacity;
-				}
-				typename ChannelType::range_t rng(events.begin() + consumedCounter, events.end());
-				processFunc(rng);
-				consumedCounter = events.size();
-			}
+public:
+    template <class ChannelType>
+    struct Channels
+    {
+        core::mutex lock;
+        std::condition_variable added;
+        core::vector<core::smart_refctd_ptr<ChannelType>> channels;
+        core::vector<std::chrono::microseconds> timeStamps;
+        uint32_t defaultChannelIndex = 0;
+    };
+    // TODO: move to "nbl/ui/InputEventChannel.h" once the interface of this utility struct matures, also maybe rename to `Consumer` ?
+    template <class ChannelType>
+    struct ChannelReader
+    {
+        template<typename F>
+        inline void consumeEvents(F&& processFunc, system::logger_opt_ptr logger=nullptr)
+        {
+            auto events = channel->getEvents();
+            const auto frontBufferCapacity = channel->getFrontBufferCapacity();
+            if (consumedCounter>events.size() || events.size()-consumedCounter>frontBufferCapacity)
+            {
+                logger.log(
+                    "Detected overflow, %d unconsumed events in channel of size %d!",
+                    system::ILogger::ELL_ERROR,events.size()-consumedCounter,frontBufferCapacity
+                );
+                consumedCounter = events.size()>frontBufferCapacity ? events.size()-frontBufferCapacity:0ull;
+            }
+            typename ChannelType::range_t rng(events.begin() + consumedCounter, events.end());
+            
+            // remember the timestamp of the newest event we hand out
+            if (!rng.empty())
+                lastConsumedTimeStamp = (*(rng.end()-1)).timeStamp;
+            
+            processFunc(rng);
+            consumedCounter = events.size();
+        }
 
-			core::smart_refctd_ptr<ChannelType> channel = nullptr;
-			uint64_t consumedCounter = 0ull;
-		};
-		
-		InputSystem(system::logger_opt_smart_ptr&& logger) : m_logger(std::move(logger)) {}
+        // Binds to `newChannel` and positions the reader right after the newest event that predates
+        // `lastConsumedTimeStamp`. A `consumedCounter` indexes ONE channel's stream and means nothing
+        // against another's, so the cursor is re-derived by time: the events which made the new device
+        // "more active" than the old one are newer than anything consumed so far and stay in, while the
+        // device's older backlog (which overlaps what was already consumed elsewhere) is skipped.
+        // Scan is bounded by the ring, so there's no `size - capacity` underflow on a young channel.
+        inline void rebind(core::smart_refctd_ptr<ChannelType>&& newChannel)
+        {
+            channel = std::move(newChannel);
+            auto events = channel->getEvents();
+            auto it = events.end();
+            while (it!=events.begin() && (*(it-1)).timeStamp>lastConsumedTimeStamp)
+                --it;
+            consumedCounter = events.size()-static_cast<uint64_t>(std::distance(it,events.end()));
+        }
 
-		void getDefaultMouse(ChannelReader<ui::IMouseEventChannel>* reader)
-		{
-			getDefault(m_mouse,reader);
-		}
-		void getDefaultKeyboard(ChannelReader<ui::IKeyboardEventChannel>* reader)
-		{
-			getDefault(m_keyboard,reader);
-		}
-		template<class ChannelType>
-		void add(Channels<ChannelType>& channels, core::smart_refctd_ptr<ChannelType>&& channel)
-		{
-			std::unique_lock lock(channels.lock);
-			channels.channels.push_back(std::move(channel));
-				
-			using namespace std::chrono;
-			auto timeStamp = duration_cast<microseconds>(steady_clock::now().time_since_epoch());
-			channels.timeStamps.push_back(timeStamp);
+        core::smart_refctd_ptr<ChannelType> channel = nullptr;
+        uint64_t consumedCounter = 0ull;
+        // newest event handed to `consumeEvents` so far, the anchor `rebind` positions a new channel against
+        std::chrono::microseconds lastConsumedTimeStamp = {};
+    };
+    
+    InputSystem(system::logger_opt_smart_ptr&& logger) : m_logger(std::move(logger)) {}
 
-			channels.added.notify_all();
-		}
-		template<class ChannelType>
-		void remove(Channels<ChannelType>& channels, const ChannelType* channel)
-		{
-			std::unique_lock lock(channels.lock);
+    void getDefaultMouse(ChannelReader<ui::IMouseEventChannel>* reader)
+    {
+        getDefault(m_mouse,reader);
+    }
+    void getDefaultKeyboard(ChannelReader<ui::IKeyboardEventChannel>* reader)
+    {
+        getDefault(m_keyboard,reader);
+    }
+    template<class ChannelType>
+    void add(Channels<ChannelType>& channels, core::smart_refctd_ptr<ChannelType>&& channel)
+    {
+        std::unique_lock lock(channels.lock);
+        channels.channels.push_back(std::move(channel));
+            
+        using namespace std::chrono;
+        auto timeStamp = duration_cast<microseconds>(steady_clock::now().time_since_epoch());
+        channels.timeStamps.push_back(timeStamp);
 
-			auto to_remove_itr = std::find_if(
-					channels.channels.begin(),channels.channels.end(),[channel](const auto& chan)->bool{return chan.get()==channel;}
-			);
+        channels.added.notify_all();
+    }
+    template<class ChannelType>
+    void remove(Channels<ChannelType>& channels, const ChannelType* channel)
+    {
+        std::unique_lock lock(channels.lock);
 
-			auto index = std::distance(channels.channels.begin(), to_remove_itr);
+        auto to_remove_itr = std::find_if(
+                channels.channels.begin(),channels.channels.end(),[channel](const auto& chan)->bool{return chan.get()==channel;}
+        );
 
-			channels.timeStamps.erase(channels.timeStamps.begin() + index);
-			channels.channels.erase(to_remove_itr);
-		}
-		template<class ChannelType>
-		void getDefault(Channels<ChannelType>& channels, ChannelReader<ChannelType>* reader)
-		{
-				
-			std::unique_lock lock(channels.lock);
-			while (channels.channels.empty())
-			{
-				m_logger.log("Waiting For Input Device to be connected...",system::ILogger::ELL_INFO);
-				channels.added.wait(lock);
-			}
-				
-			uint64_t consumedCounter = 0ull;
+        auto index = std::distance(channels.channels.begin(), to_remove_itr);
 
-			using namespace std::chrono;
-			constexpr long long DefaultChannelTimeoutInMicroSeconds = 100*1e3;
-			auto nowTimeStamp = duration_cast<microseconds>(steady_clock::now().time_since_epoch());
+        channels.timeStamps.erase(channels.timeStamps.begin() + index);
+        channels.channels.erase(to_remove_itr);
+    }
+    template<class ChannelType>
+    void getDefault(Channels<ChannelType>& channels, ChannelReader<ChannelType>* reader)
+    {
+        /*
+        * TODO: Improve default device switching.
+        * For nice results, we should actually make a multi-channel reader,
+        * and then keep a consumed counter together with a last consumed event from each channel.
+        * If there is considerable pause in events received by our current chosen channel or
+        * we can detect some other channel of the same "compatible class" is producing more events,
+        * Switch the channel choice, but prune away all events older than the old default's consumption timestamp.
+        * (Basically switch keyboards but dont try to process events older than the events you've processed from the old keyboard)
+        * The switching and the pruning is already done by `ChannelReader::rebind`, the multi-channel reader is not.
+        */
+            
+        std::unique_lock lock(channels.lock);
+        while (channels.channels.empty())
+        {
+            m_logger.log("Waiting For Input Device to be connected...",system::ILogger::ELL_INFO);
+            channels.added.wait(lock);
+        }
 
-			for(uint32_t ch = 0u; ch < channels.channels.size(); ++ch) {
-				auto & channel = channels.channels[ch];
-				auto & timeStamp = channels.timeStamps[ch];
-				auto events = channel->getEvents();
-				if(events.size() > 0) {
-					auto lastEventTimeStamp = (*(events.end() - 1)).timeStamp;
-					timeStamp = lastEventTimeStamp;
-				}
-			}
+        using namespace std::chrono;
+        constexpr long long DefaultChannelTimeoutInMicroSeconds = 100*1e3; // 100 mili-seconds
+        auto nowTimeStamp = duration_cast<microseconds>(steady_clock::now().time_since_epoch());
 
-			auto defaultIdx = channels.defaultChannelIndex;
-			if(defaultIdx >= channels.channels.size()) {
-				defaultIdx = 0;
-			}
-			auto defaultChannel = channels.channels[defaultIdx];
-			auto defaultChannelEvents = defaultChannel->getEvents();
-			auto timeDiff = (nowTimeStamp - channels.timeStamps[defaultIdx]).count();
-				
-			constexpr size_t RewindBackEvents = 50u;
+        // Update Timestamp of all channels
+        for(uint32_t ch = 0u; ch < channels.channels.size(); ++ch) {
+            auto & channel = channels.channels[ch];
+            auto & timeStamp = channels.timeStamps[ch];
+            auto events = channel->getEvents();
+            if(events.size() > 0) {
+                auto lastEventTimeStamp = (*(events.end() - 1)).timeStamp; // last event timestamp
+                timeStamp = lastEventTimeStamp;
+            }
+        }
 
-			if(defaultChannel->empty()) {
-				if(timeDiff > DefaultChannelTimeoutInMicroSeconds) {
-					auto newDefaultIdx = defaultIdx;
-					microseconds maxEventTimeStamp = microseconds(0);
+        auto defaultIdx = channels.defaultChannelIndex;
+        if(defaultIdx >= channels.channels.size()) {
+            defaultIdx = 0;
+        }
+        auto defaultChannel = channels.channels[defaultIdx];
+        auto defaultChannelEvents = defaultChannel->getEvents();
+        auto timeDiff = (nowTimeStamp - channels.timeStamps[defaultIdx]).count();
+            
+        constexpr size_t RewindBackEvents = 50u;
 
-					for(uint32_t chIdx = 0; chIdx < channels.channels.size(); ++chIdx) {
-						if(defaultIdx != chIdx) 
-						{
-							auto channelTimeDiff = (nowTimeStamp - channels.timeStamps[chIdx]).count();
-							if(channelTimeDiff < DefaultChannelTimeoutInMicroSeconds)
-							{
-								auto & channel = channels.channels[chIdx];
-								auto channelEvents = channel->getEvents();
-								auto channelEventSize = channelEvents.size();
-								const auto frontBufferCapacity = channel->getFrontBufferCapacity();
+        // If the current one hasn't been active for a while
+        if(defaultChannel->empty()) {
+            if(timeDiff > DefaultChannelTimeoutInMicroSeconds) {
+                // Look for the most active channel (the channel which has got the most events recently)
+                auto newDefaultIdx = defaultIdx;
+                microseconds maxEventTimeStamp = microseconds(0);
 
-								size_t rewindBack = std::min(RewindBackEvents, frontBufferCapacity);
-								rewindBack = std::min(rewindBack, channelEventSize);
+                for(uint32_t chIdx = 0; chIdx < channels.channels.size(); ++chIdx) {
+                    if(defaultIdx != chIdx) 
+                    {
+                        auto channelTimeDiff = (nowTimeStamp - channels.timeStamps[chIdx]).count();
+                        // Check if was more recently active than the current most active
+                        if(channelTimeDiff < DefaultChannelTimeoutInMicroSeconds)
+                        {
+                            auto & channel = channels.channels[chIdx];
+                            auto channelEvents = channel->getEvents();
+                            auto channelEventSize = channelEvents.size();
+                            const auto frontBufferCapacity = channel->getFrontBufferCapacity();
 
-								auto oldEvent = *(channelEvents.end() - rewindBack);
+                            size_t rewindBack = std::min(RewindBackEvents, frontBufferCapacity);
+                            rewindBack = std::min(rewindBack, channelEventSize);
 
-								if(oldEvent.timeStamp > maxEventTimeStamp) {
-									maxEventTimeStamp = oldEvent.timeStamp;
-									newDefaultIdx = chIdx;
-								}
-							}
-						}
-					}
+                            auto oldEvent = *(channelEvents.end() - rewindBack);
 
-					if(defaultIdx != newDefaultIdx) {
-						m_logger.log("Default InputChannel for ChannelType changed from %u to %u",system::ILogger::ELL_INFO, defaultIdx, newDefaultIdx);
+                            // Which oldEvent of channels are most recent.
+                            if(oldEvent.timeStamp > maxEventTimeStamp) {
+                                maxEventTimeStamp = oldEvent.timeStamp;
+                                newDefaultIdx = chIdx;
+                            }
+                        }
+                    }
+                }
 
-						defaultIdx = newDefaultIdx;
-						channels.defaultChannelIndex = newDefaultIdx;
-						defaultChannel = channels.channels[newDefaultIdx];
-							
-						consumedCounter = defaultChannel->getEvents().size() - defaultChannel->getFrontBufferCapacity(); // to not get overflow in reader when consuming.
-					}
-				}
-			}
+                if(defaultIdx != newDefaultIdx) {
+                    m_logger.log("Default InputChannel for ChannelType changed from %u to %u",system::ILogger::ELL_INFO, defaultIdx, newDefaultIdx);
 
-			if (reader->channel==defaultChannel)
-				return;
+                    defaultIdx = newDefaultIdx;
+                    channels.defaultChannelIndex = newDefaultIdx;
+                    defaultChannel = channels.channels[newDefaultIdx];
+                }
+            }
+        }
 
-			reader->channel = defaultChannel;
-			reader->consumedCounter = consumedCounter;
-		}
+        if (reader->channel==defaultChannel)
+            return;
 
-		system::logger_opt_smart_ptr m_logger;
-		Channels<ui::IMouseEventChannel> m_mouse;
-		Channels<ui::IKeyboardEventChannel> m_keyboard;
+        // Consumers are expected to reject events older than they care about, so a fresh reader
+        // (anchor at zero) replays the whole ring and a device switch keeps the reader's own anchor,
+        // which means the events that triggered the switch are consumed instead of dropped.
+        reader->rebind(std::move(defaultChannel));
+    }
+
+    system::logger_opt_smart_ptr m_logger;
+    Channels<ui::IMouseEventChannel> m_mouse;
+    Channels<ui::IKeyboardEventChannel> m_keyboard;
 };
 
 }

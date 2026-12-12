@@ -1,3 +1,5 @@
 add_subdirectory(warpmap)
 add_subdirectory(bxdf_unit_tests)
 add_subdirectory(sampler_benchmarks)
+add_subdirectory(pathtracer)
+add_subdirectory(solid_angle_visualizer)

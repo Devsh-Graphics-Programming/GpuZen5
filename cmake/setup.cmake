@@ -9,12 +9,12 @@ option(USE_RELEASE_NSC "Use Release NSC in every build configuration" ON)
 set(CMAKE_CONFIGURATION_TYPES Debug Release RelWithDebInfo)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<AND:$<CONFIG:Debug>,$<BOOL:${ENABLE_DEBUG}>>:Debug>DLL") # match the package crt
 
-file(DOWNLOAD "https://github.com/Devsh-Graphics-Programming/Nabla/releases/download/gpu-zen-2026-12-10.2/NablaSDK.cmake"
+file(DOWNLOAD "https://github.com/Devsh-Graphics-Programming/Nabla/releases/download/gpu-zen-2026-12-12.1/NablaSDK.cmake"
     "${CMAKE_BINARY_DIR}/NablaSDK.cmake" # the module verifies the sdk archives
-    EXPECTED_HASH SHA256=660792cf5991c40368fb66665fe5f6575c7431834c917e72237ddcd2135c2e7b TLS_VERIFY ON)
+    EXPECTED_HASH SHA256=e8387ccabcae5e102d8dba36f0e7c22a00577c43ac9462e8e7991b67c30da5b5 TLS_VERIFY ON)
 include("${CMAKE_BINARY_DIR}/NablaSDK.cmake")
 nabla_acquire_sdk(DEBUG ${ENABLE_DEBUG})
-find_package(Nabla CONFIG REQUIRED COMPONENTS Core NSC ImGui)
+find_package(Nabla CONFIG REQUIRED COMPONENTS Core NSC ImGui Cameras)
 if(USE_RELEASE_NSC)
     foreach(config IN ITEMS ${CMAKE_CONFIGURATION_TYPES} ${CMAKE_BUILD_TYPE} NOCONFIG)
         string(TOUPPER "${config}" config_upper)
