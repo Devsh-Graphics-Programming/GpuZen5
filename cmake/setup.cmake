@@ -6,6 +6,16 @@ endif()
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin>") # the genex stops vs from adding Debug/Release subdirs
 option(ENABLE_DEBUG "Use Debug Nabla for Debug builds" OFF) # default downloads only Release /MD and maps all configs to it, enable Debug /MDd only when needed
 option(USE_RELEASE_NSC "Use Release NSC in every build configuration" ON)
+option(ENABLE_DEBUG_RTC "Enable MSVC Runtime Checks (/RTC1) for Debug builds" OFF) # match Nabla's default (NBL_DEBUG_RTC_ENABLED=OFF)
+if(MSVC)
+    foreach(_lang IN ITEMS C CXX)
+        string(REGEX REPLACE "(^|[ \t]+)[/-]RTC(1|su|us|s|u)([ \t]+|$)" " " CMAKE_${_lang}_FLAGS_DEBUG "${CMAKE_${_lang}_FLAGS_DEBUG}")
+        string(STRIP "${CMAKE_${_lang}_FLAGS_DEBUG}" CMAKE_${_lang}_FLAGS_DEBUG)
+        if(ENABLE_DEBUG_RTC)
+            string(APPEND CMAKE_${_lang}_FLAGS_DEBUG " /RTC1")
+        endif()
+    endforeach()
+endif()
 set(CMAKE_CONFIGURATION_TYPES Debug Release RelWithDebInfo)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<AND:$<CONFIG:Debug>,$<BOOL:${ENABLE_DEBUG}>>:Debug>DLL") # match the package crt
 
