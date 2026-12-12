@@ -454,9 +454,7 @@ struct ShapeSampling<T, PST_RECTANGLE, PPM_SOLID_ANGLE>
         if ( ssph.solidAngle > numeric_limits<scalar_type>::min)
         {
             typename sampling::SphericalRectangle<scalar_type>::cache_type cache;
-            const vector3_type localDir = ssph.generate(xi.xy, cache);
-            assert(!hlsl::any(hlsl::isinf(localDir) || hlsl::isnan(localDir)));
-            L = localDir.x * rectNormalBasis[0] + localDir.y * rectNormalBasis[1] + localDir.z * rectNormalBasis[2];
+            L = ssph.generate(xi.xy, cache);
             pdf = ssph.forwardPdf(xi.xy, cache);
             weight = ssph.forwardWeight(xi.xy, cache);
         }
@@ -537,9 +535,7 @@ struct ShapeSampling<T, PST_RECTANGLE, PPM_APPROX_PROJECTED_SOLID_ANGLE>
         if (solidAngle > numeric_limits<scalar_type>::min)
         {
             typename sampling::ProjectedSphericalRectangle<scalar_type>::cache_type cache;
-            const vector3_type localDir = psr.generate(xi.xy, cache);
-            assert(!hlsl::any(hlsl::isinf(localDir) || hlsl::isnan(localDir)));
-            L = localDir.x * rectNormalBasis[0] + localDir.y * rectNormalBasis[1] + localDir.z * rectNormalBasis[2];
+            L = psr.generate(xi.xy, cache);
             pdf = psr.forwardPdf(xi.xy, cache);
             weight = psr.forwardWeight(xi.xy, cache);
         }
