@@ -1962,7 +1962,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         }
       }
       m_commandLine.sppOverride.reset();
-      if (parser.present("--spp"))
+      if (parser.is_used("--spp"))
       {
         const auto spp = parser.get<int>("--spp");
         if (spp < 1 || spp > static_cast<int>((0x1u << MaxSamplesLog2) - 1u))
@@ -1973,7 +1973,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         m_commandLine.sppOverride = spp;
       }
       m_commandLine.depthOverride.reset();
-      if (parser.present("--depth"))
+      if (parser.is_used("--depth"))
       {
         const auto depth = parser.get<int>("--depth");
         if (depth < 1 || depth > static_cast<int>((0x1u << MaxDepthLog2) - 1u))
@@ -1987,16 +1987,16 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       if (parser.is_used("--rwmc"))
         m_commandLine.rwmcOverride = parser.get<bool>("--rwmc");
       m_commandLine.rwmcStartOverride.reset();
-      if (parser.present("--rwmc-start"))
+      if (parser.is_used("--rwmc-start"))
         m_commandLine.rwmcStartOverride = parser.get<float>("--rwmc-start");
       m_commandLine.rwmcBaseOverride.reset();
-      if (parser.present("--rwmc-base"))
+      if (parser.is_used("--rwmc-base"))
         m_commandLine.rwmcBaseOverride = parser.get<float>("--rwmc-base");
       m_commandLine.rwmcMinReliableLumaOverride.reset();
-      if (parser.present("--rwmc-min-reliable"))
+      if (parser.is_used("--rwmc-min-reliable"))
         m_commandLine.rwmcMinReliableLumaOverride = parser.get<float>("--rwmc-min-reliable");
       m_commandLine.rwmcKappaOverride.reset();
-      if (parser.present("--rwmc-kappa"))
+      if (parser.is_used("--rwmc-kappa"))
         m_commandLine.rwmcKappaOverride = parser.get<float>("--rwmc-kappa");
       return true;
     }
