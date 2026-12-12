@@ -223,7 +223,7 @@ struct ShapeSampling<T, PST_TRIANGLE, PPM_APPROX_PROJECTED_SOLID_ANGLE>
 {
     using scalar_type = T;
     using vector3_type = vector<T, 3>;
-    using sampler_type = sampling::ProjectedSphericalTriangle<scalar_type, false>;
+    using sampler_type = sampling::ProjectedSphericalTriangle<scalar_type, sampling::SWM_SOLID_ANGLE, false>;
 
     static ShapeSampling<T, PST_TRIANGLE, PPM_APPROX_PROJECTED_SOLID_ANGLE> create(NBL_CONST_REF_ARG(Shape<T, PST_TRIANGLE>) tri)
     {
