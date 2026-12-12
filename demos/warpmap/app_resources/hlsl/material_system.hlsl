@@ -52,6 +52,7 @@ struct MaterialSystem
     bxdfnode_type getBxDFNode(material_id_type matID, NBL_REF_ARG(anisotropic_interaction_type) interaction) NBL_CONST_MEMBER_FUNC
     {
         interaction.isotropic.b_isMaterialBSDF = isBSDF(matID);
+        setMonochromeEta(matID, interaction.getLuminosityContributionHint());
         return bxdfs[matID.id];
     }
 
@@ -66,7 +67,7 @@ struct MaterialSystem
 
     cache_type getCacheFromSampleInteraction(material_id_type matID, NBL_CONST_REF_ARG(sample_type) _sample, NBL_CONST_REF_ARG(anisotropic_interaction_type) interaction)
     {
-        const scalar_type monochromeEta = setMonochromeEta(matID, interaction.getLuminosityContributionHint());
+        const scalar_type monochromeEta = bxdfs[matID.id].params.eta;
         using monochrome_type = typename dielectric_op_type::monochrome_type;
         bxdf::fresnel::OrientedEtas<monochrome_type> orientedEta = bxdf::fresnel::OrientedEtas<monochrome_type>::create(interaction.getNdotV(), hlsl::promote<monochrome_type>(monochromeEta));
         cache_type _cache;
