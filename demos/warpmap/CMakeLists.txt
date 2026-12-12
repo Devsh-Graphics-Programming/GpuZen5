@@ -1,5 +1,3 @@
-include("${PROJECT_SOURCE_DIR}/cmake/argparse.cmake")
-
 nabla_add_example(warpmap_demo main.cpp)
 target_include_directories(warpmap_demo PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
