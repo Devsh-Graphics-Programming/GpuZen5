@@ -34,9 +34,9 @@ nbl::hlsl::uint16_t2 EditTransform(float* cameraView, const float* cameraProject
 			mCurrentGizmoOperation = ImGuizmo::TRANSLATE;
 		if (ImGui::IsKeyPressed(ImGuiKey_R) && params.allowedOp & ImGuizmo::OPERATION::ROTATE)
 			mCurrentGizmoOperation = ImGuizmo::ROTATE;
-		if (ImGui::IsKeyPressed(ImGuiKey_S) && params.allowedOp & ImGuizmo::OPERATION::SCALEU) // for sphere
+		if (ImGui::IsKeyPressed(ImGuiKey_G) && params.allowedOp & ImGuizmo::OPERATION::SCALEU) // for sphere
 			mCurrentGizmoOperation = ImGuizmo::SCALEU;
-		if (ImGui::IsKeyPressed(ImGuiKey_S) && params.allowedOp & ImGuizmo::OPERATION::SCALE) // for triangle/rectangle
+		if (ImGui::IsKeyPressed(ImGuiKey_G) && params.allowedOp & ImGuizmo::OPERATION::SCALE) // for triangle/rectangle
 			mCurrentGizmoOperation = ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y;
 
 #if 0
