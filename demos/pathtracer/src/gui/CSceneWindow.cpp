@@ -265,9 +265,8 @@ namespace nbl::this_example::gui
 			if (ImGui::Combo("Path architecture", &m_architecture, "Megakernel\0Wavefront\0") && m_callbacks.onArchitectureChanged)
 				m_callbacks.onArchitectureChanged(m_architecture);
 
-			// MIS mode: which Beauty pipeline variant (separate shader) to run. NEE-only and BxDF-only
-			// are direct-lighting A/B anchors; Both is the full path tracer. Switching restarts
-			// accumulation in the handler (the modes converge to different images).
+			// MIS mode, one Beauty pipeline each: BxDF-only converges to Both's image, NEE-only is direct lighting only.
+			// Switching restarts accumulation in the handler.
 			if (ImGui::Combo("MIS mode", &m_misMode, "NEE only\0BxDF only\0Both\0") && m_callbacks.onMisModeChanged)
 				m_callbacks.onMisModeChanged(m_misMode);
 
