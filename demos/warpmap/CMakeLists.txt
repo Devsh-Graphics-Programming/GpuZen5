@@ -6,7 +6,6 @@ target_include_directories(warpmap_demo PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(warpmap_demo PRIVATE
     Nabla::ext::ImGUI argparse nlohmann_json::nlohmann_json)
-target_compile_definitions(warpmap_demo PRIVATE PATH_TRACER_BUILD_CONFIG_NAME="$<CONFIG>")
 
 get_target_property(_pt_nbl_includes Nabla::Nabla INTERFACE_INCLUDE_DIRECTORIES)
 list(GET _pt_nbl_includes 0 _pt_nbl_include_dir)

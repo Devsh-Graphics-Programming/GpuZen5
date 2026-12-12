@@ -64,7 +64,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
 
     constexpr static inline uint32_t2 WindowDimensions = { 1280, 720 };
     constexpr static inline uint32_t MaxFramesInFlight = 5;
-    static constexpr std::string_view BuildConfigName = PATH_TRACER_BUILD_CONFIG_NAME;
+    static constexpr std::string_view BuildConfigName = ZEN_BUILD_CONFIG_NAME;
     static constexpr uint32_t CiFramesBeforeCapture = 3u;
     static constexpr std::string_view RuntimeConfigFilename = "path_tracer.runtime.json";
     static inline std::string DefaultImagePathsFile = "envmap_2.exr";
