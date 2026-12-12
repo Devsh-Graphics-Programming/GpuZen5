@@ -20,7 +20,7 @@ struct SphericalRectangleInputValues
 struct SphericalRectangleTestResults
 {
 	float32_t3 generated;
-	float32_t2 surfaceOffset;
+	float32_t2 localBasisXY;
 	float32_t3 referenceDirection;
 	float32_t3 normalizedLocal;
 	float32_t  hitDist;
@@ -31,7 +31,8 @@ struct SphericalRectangleTestResults
 	float32_t backwardPdf;
 	float32_t forwardWeight;
 	float32_t backwardWeight;
-	float32_t2 extents;
+	float32_t2 r0XY;
+	float32_t2 r1XY;
 	float32_t jacobianProduct;
 };
 
@@ -47,21 +48,20 @@ struct SphericalRectangleTestExecutor
 		shapes::SphericalRectangle<float32_t> rect = shapes::SphericalRectangle<float32_t>::create(compressed);
 		sampling::SphericalRectangle<float32_t> sampler = sampling::SphericalRectangle<float32_t>::create(rect, input.observer);
 
-		output.extents = rect.extents;
+		output.r0XY = float32_t2(sampler.r0.x, sampler.r0.y);
+		output.r1XY = sampler.r1;
 		{
 			sampling::SphericalRectangle<float32_t>::cache_type cache;
 			output.generated = sampler.generate(input.u, cache);
 			output.forwardPdf = sampler.forwardPdf(input.u, cache);
 			output.forwardWeight = sampler.forwardWeight(input.u, cache);
 		}
-		float32_t2 absXY;
 		{
 			sampling::SphericalRectangle<float32_t>::cache_type cache;
-			absXY = sampler.generateLocalBasisXY(input.u, cache);
-			output.surfaceOffset = absXY - float32_t2(sampler.r0.x, sampler.r0.y);
+			output.localBasisXY = sampler.generateLocalBasisXY(input.u, cache);
 		}
 		{
-			const float32_t3 localDir = nbl::hlsl::normalize(float32_t3(absXY.x, absXY.y, sampler.r0.z));
+			const float32_t3 localDir = nbl::hlsl::normalize(float32_t3(output.localBasisXY.x, output.localBasisXY.y, sampler.r0.z));
 			output.referenceDirection = sampler.basis[0] * localDir[0]
 			                          + sampler.basis[1] * localDir[1]
 			                          + sampler.basis[2] * localDir[2];
