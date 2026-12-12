@@ -425,8 +425,8 @@ public:
                     // in each phase. CDiscrete's overridden run() does per-row filtering
                     // against cli.focusVariants since its rows aren't a flat list.
                     agg.runSessionAndReport(Aggregator::makeSpan(benchmarks, samplerCtx)
-                        //,
-                        //Aggregator::makeSpan(discreteBench, discreteCtx)
+                        ,
+                        Aggregator::makeSpan(discreteBench, discreteCtx)
                     );
                 }
             }

@@ -16,7 +16,6 @@
 #include <nbl/builtin/hlsl/math/thin_lens_projection.hlsl>
 
 //#include "app_resources/hlsl/silhouette.hlsl"
-//#include "app_resources/hlsl/parallelogram_sampling.hlsl"
 //#include "app_resources/hlsl/pyramid_sampling.hlsl"
 //#include "app_resources/hlsl/triangle_sampling.hlsl"
 //#include <nbl/builtin/hlsl/sampling/concepts.hlsl>
@@ -31,7 +30,6 @@
 // pairs that the frag shader / benchmark actually instantiate.
 // ============================================================================
 
-//static_assert(nbl::hlsl::sampling::concepts::TractableSampler<Parallelogram>);
 //static_assert(nbl::hlsl::sampling::concepts::TractableSampler<TriangleFanSampler<false>>);
 //static_assert(nbl::hlsl::sampling::concepts::TractableSampler<TriangleFanSampler<true>>);
 //static_assert(nbl::hlsl::sampling::concepts::TractableSampler<BilinearSampler>);
@@ -232,7 +230,6 @@ public:
 
             addSaVis.template operator() < "sa_vis_tri_sa", "sa_vis_tri_sa_dbg" > (SAMPLING_MODE_FLAGS::TRIANGLE_SOLID_ANGLE);
             addSaVis.template operator() < "sa_vis_tri_psa", "sa_vis_tri_psa_dbg" > (SAMPLING_MODE_FLAGS::TRIANGLE_PROJECTED_SOLID_ANGLE);
-            addSaVis.template operator() < "sa_vis_para", "sa_vis_para_dbg" > (SAMPLING_MODE_FLAGS::PROJECTED_PARALLELOGRAM_SOLID_ANGLE);
             addSaVis.template operator() < "sa_vis_rectangle", "sa_vis_rectangle_dbg" > (SAMPLING_MODE_FLAGS::SPH_RECT_FROM_PYRAMID);
             addSaVis.template operator() < "sa_vis_bilinear", "sa_vis_bilinear_dbg" > (SAMPLING_MODE_FLAGS::BILINEAR_FROM_PYRAMID);
             addSaVis.template operator() < "sa_vis_proj_rectangle", "sa_vis_proj_rectangle_dbg" > (SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_FROM_PYRAMID);
@@ -977,7 +974,6 @@ private:
             samplingModes[denseIdOf(SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_MIS_FROM_PYRAMID)] = "Projected Spherical Rectangle From Pyramid (MIS weight)";
             samplingModes[denseIdOf(SAMPLING_MODE_FLAGS::TRIANGLE_SOLID_ANGLE)] = "Spherical Triangle";
             samplingModes[denseIdOf(SAMPLING_MODE_FLAGS::TRIANGLE_PROJECTED_SOLID_ANGLE)] = "Projected Spherical Triangle";
-            samplingModes[denseIdOf(SAMPLING_MODE_FLAGS::PROJECTED_PARALLELOGRAM_SOLID_ANGLE)] = "Projected Parallelogram";
             samplingModes[denseIdOf(SAMPLING_MODE_FLAGS::BILINEAR_FROM_PYRAMID)] = "Bilinear Pyramid";
             samplingModes[denseIdOf(SAMPLING_MODE_FLAGS::OBB_FACE_DIRECT)] = "OBB Face Direct";
 
@@ -1292,23 +1288,7 @@ private:
                         printBin(m_GPUOutResulData.silhouette.wrapAround, "wrapAround");
                     }
 
-                    // Parallelogram
-                    if (m_samplingMode & FLAG_PARALLELOGRAM && ImGui::CollapsingHeader("Projected Parallelogram", ImGuiTreeNodeFlags_DefaultOpen))
-                    {
-                        ImGui::Text("Area: %.3f", m_GPUOutResulData.parallelogram.area);
-                        ImGui::Text("N3 Mask: 0x%02X", m_GPUOutResulData.parallelogram.n3Mask);
-                        for (uint32_t i = 0; i < 4; i++)
-                        {
-                            bool convex = m_GPUOutResulData.parallelogram.edgeIsConvex[i] != 0;
-                            bool n3 = (m_GPUOutResulData.parallelogram.n3Mask >> i) & 1u;
-                            ImGui::Text("Edge[%u]: %s%s", i,
-                                convex ? "convex" : "concave",
-                                n3 ? " (N3 split)" : "");
-                        }
-                        for (uint32_t i = 0; i < 4; i++)
-                            ImGui::Text("Corner[%u]: (%.3f, %.3f)", i, m_GPUOutResulData.parallelogram.corners[i].x, m_GPUOutResulData.parallelogram.corners[i].y);
-                    }
-                    else if ((m_samplingMode & FLAG_PYRAMID) && ImGui::CollapsingHeader("Spherical Pyramid", ImGuiTreeNodeFlags_DefaultOpen))
+                    if ((m_samplingMode & FLAG_PYRAMID) && ImGui::CollapsingHeader("Spherical Pyramid", ImGuiTreeNodeFlags_DefaultOpen))
                     {
                         ImGui::Text("Best Caliper Edge: %u", m_GPUOutResulData.pyramid.bestEdge);
                         ImGui::Separator();
@@ -1718,7 +1698,6 @@ private:
 
                 addBench.template operator() < "benchmark_tri_sa" > (SAMPLING_MODE_FLAGS::TRIANGLE_SOLID_ANGLE);
                 addBench.template operator() < "benchmark_tri_psa" > (SAMPLING_MODE_FLAGS::TRIANGLE_PROJECTED_SOLID_ANGLE);
-                addBench.template operator() < "benchmark_para" > (SAMPLING_MODE_FLAGS::PROJECTED_PARALLELOGRAM_SOLID_ANGLE);
                 addBench.template operator() < "benchmark_rectangle" > (SAMPLING_MODE_FLAGS::SPH_RECT_FROM_PYRAMID);
                 addBench.template operator() < "benchmark_bilinear" > (SAMPLING_MODE_FLAGS::BILINEAR_FROM_PYRAMID);
                 addBench.template operator() < "benchmark_proj_rectangle" > (SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_FROM_PYRAMID);
@@ -1839,7 +1818,6 @@ private:
                { .name = "PYRAMID_PROJ_RECTANGLE", .mode = SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_FROM_PYRAMID },
                { .name = "PYRAMID_PROJ_RECTANGLE_MIS", .mode = SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_MIS_FROM_PYRAMID },
                { .name = "PYRAMID_BILINEAR", .mode = SAMPLING_MODE_FLAGS::BILINEAR_FROM_PYRAMID },
-               { .name = "PARALLELOGRAM", .mode = SAMPLING_MODE_FLAGS::PROJECTED_PARALLELOGRAM_SOLID_ANGLE },
                { .name = "TRIANGLE_SA", .mode = SAMPLING_MODE_FLAGS::TRIANGLE_SOLID_ANGLE },
                { .name = "TRIANGLE_PSA", .mode = SAMPLING_MODE_FLAGS::TRIANGLE_PROJECTED_SOLID_ANGLE },
                { .name = "OBB_FACE_DIRECT", .mode = SAMPLING_MODE_FLAGS::OBB_FACE_DIRECT },
@@ -1869,7 +1847,6 @@ private:
             modeNames[denseIdOf(SAMPLING_MODE_FLAGS::PROJ_SPH_RECT_MIS_FROM_PYRAMID)] = "PYRAMID_PROJ_RECTANGLE_MIS";
             modeNames[denseIdOf(SAMPLING_MODE_FLAGS::TRIANGLE_SOLID_ANGLE)] = "TRIANGLE_SA";
             modeNames[denseIdOf(SAMPLING_MODE_FLAGS::TRIANGLE_PROJECTED_SOLID_ANGLE)] = "TRIANGLE_PSA";
-            modeNames[denseIdOf(SAMPLING_MODE_FLAGS::PROJECTED_PARALLELOGRAM_SOLID_ANGLE)] = "PARALLELOGRAM";
             modeNames[denseIdOf(SAMPLING_MODE_FLAGS::BILINEAR_FROM_PYRAMID)] = "PYRAMID_BILINEAR";
             modeNames[denseIdOf(SAMPLING_MODE_FLAGS::SILHOUETTE_CREATION_ONLY)] = "SILHOUETTE_CREATION_ONLY";
             modeNames[denseIdOf(SAMPLING_MODE_FLAGS::PYRAMID_CREATION_ONLY)] = "PYRAMID_CREATION_ONLY";
