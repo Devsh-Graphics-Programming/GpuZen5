@@ -1169,7 +1169,7 @@ private:
                 ImGui::SetNextWindowSize(ImVec2(800, 800), ImGuiCond_Appearing);
                 ImGui::SetNextWindowPos(ImVec2(1240, 20), ImGuiCond_Appearing);
                 static bool isOpen = true;
-                ImGui::Begin("Projected Solid Angle View", &isOpen, 0);
+                ImGui::Begin("Projected Solid Angle View", &isOpen, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
 
                 ImVec2 contentRegionSize = ImGui::GetContentRegionAvail();
                 solidAngleViewTransformReturnInfo.sceneResolution = uint16_t2(static_cast<uint16_t>(contentRegionSize.x), static_cast<uint16_t>(contentRegionSize.y));
