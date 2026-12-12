@@ -1243,7 +1243,6 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       m_surface->recreateSwapchain();
       m_winMgr->show(m_window.get());
       m_oracle.reportBeginFrameRecord();
-      m_camera.mapKeysToArrows();
 
       resetRWMCParamsToDefaults();
       applyLateCommandLineOverrides();
@@ -1673,7 +1672,8 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       m_camera.setMoveSpeed(guiControlled.moveSpeed);
       m_camera.setRotateSpeed(guiControlled.rotateSpeed);
 
-      static std::chrono::microseconds previousEventTimestamp{};
+      static std::chrono::microseconds previousMouseTimestamp{};
+      static std::chrono::microseconds previousKeyboardTimestamp{};
 
       m_inputSystem->getDefaultMouse(&mouse);
       m_inputSystem->getDefaultKeyboard(&keyboard);
@@ -1709,10 +1709,10 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
 
             for (const auto& e : events)
             {
-              if (e.timeStamp < previousEventTimestamp)
+              if (e.timeStamp < previousMouseTimestamp)
                 continue;
 
-              previousEventTimestamp = e.timeStamp;
+              previousMouseTimestamp = e.timeStamp;
               capturedEvents.mouse.emplace_back(e);
 
               if (e.type == nbl::ui::SMouseEvent::EET_SCROLL)
@@ -1727,7 +1727,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
 
             for (const auto& e : events)
             {
-              if (e.timeStamp < previousEventTimestamp)
+              if (e.timeStamp < previousKeyboardTimestamp)
                 continue;
 
               if (e.keyCode == ui::EKC_F12)
@@ -1738,7 +1738,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
                 if (e.action == ui::SKeyboardEvent::ECA_RELEASED)
                   m_showUI = !m_showUI;
 
-              previousEventTimestamp = e.timeStamp;
+              previousKeyboardTimestamp = e.timeStamp;
               capturedEvents.keyboard.emplace_back(e);
             }
           }, m_logger.get());
