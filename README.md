@@ -13,26 +13,42 @@
 
 This repository contains the source code for Nabla's GPU Zen 5 chapters.
 
-## Warpmap path tracer
+## Build
 
-The [Warpmap demo](demos/warpmap) lets you compare how a path tracer samples light. You can move an area light, change its shape, or light the scene with an environment map. Watch the noise in shadows and reflections and compare the average frame time in **Path Tracer Controls**.
+On Windows x64, install Visual Studio 2022 or 2026 with **Desktop development with C++**, CMake 3.30 or newer, and Python 3.
 
-On Windows x64, open the packaged `warpmap_demo` folder and run `warpmap_demo.exe`. Keep the `Libraries` folder beside the executable. Wait for **All pipelines ready**.
+### Configure
 
-## Camera and light controls
+Choose one command to run from the repository root. For Ninja, use an x64 Developer PowerShell with Ninja on `PATH`.
 
-Drag in the scene with the left mouse button to look around. To edit the light, press a mode key and drag a handle on the light instead.
-
-| Input | Action |
+| Generator | Configure command |
 | --- | --- |
-| `W` and `S` | Move forward and backward. |
-| `A` and `D` | Move left and right. |
-| `Home` | Reset the camera. |
-| `T` | Move the light. |
-| `R` | Rotate a triangle or rectangle light. |
-| `G` | Resize the light. A sphere scales uniformly. |
-| `End` | Reset the light's position, orientation, and size for the current scene. |
-| `H` | Hide or show the controls and light handles. |
-| `F12` | Save the scene without the interface as `31_hlslpathtracer_scene_<number>.png`. The log shows the saved path. |
+| Visual Studio 2022 | `cmake -S . -B build -G "Visual Studio 17 2022"` |
+| Visual Studio 2026 (CMake 4.2+) | `cmake -S . -B build -G "Visual Studio 18 2026"` |
+| Ninja Multi-Config | `cmake -S . -B build -G "Ninja Multi-Config"` |
 
-Under **Controls** → **Camera**, adjust **move** and **rotate** to change camera speed. **fov** sets the field of view. **zNear** and **zFar** set the clipping distances.
+CMake downloads the pinned Nabla SDK and demo assets during configure. Use a separate build directory if you switch generators.
+
+### Compile
+
+In Visual Studio, open `build/GpuZen.sln` (2022) or `build/GpuZen.slnx` (2026). Select **Release** and **x64**, then choose **Build → Build Solution** to build all examples.
+
+To run an example from the solution, right-click its project in **Solution Explorer**, select **Set as Startup Project**, and press **Ctrl+F5**.
+
+From the command line, run the shared build command.
+
+```powershell
+cmake --build build --config Release --parallel
+```
+
+Executables go in `build/bin`. Add `--target <target>` to the command to build a single example.
+
+## Examples
+
+| Example | CMake target | Description |
+| --- | --- | --- |
+| [Warpmap LTC demo](demos/warpmap/README.md) | `warpmap_demo` | Compare light-sampling methods with editable area lights and environment lighting. |
+| [Path Tracer](demos/pathtracer) | `pathtracer` | Render a Mitsuba scene with light-tree sampling. |
+| [Solid Angle Visualizer](demos/solid_angle_visualizer) | `solid_angle_visualizer` | Visualize solid-angle sampling for different shapes. |
+| [Sampler Benchmarks](demos/sampler_benchmarks) | `sampler_benchmarks` | Test and benchmark sampling algorithms. |
+| [BxDF Unit Tests](demos/bxdf_unit_tests) | `bxdf_unit_tests` | Test BSDF sampling and evaluation. |

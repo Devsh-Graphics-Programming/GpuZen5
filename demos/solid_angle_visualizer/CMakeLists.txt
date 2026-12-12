@@ -65,10 +65,6 @@ string(CONFIGURE "${JSON}" JSON)
 set(COMPILE_OPTIONS
     -I "${CMAKE_CURRENT_SOURCE_DIR}"
     -Zi -Qembed_debug
-
-    # -fspv-debug=file
-    # -fspv-debug=source
-    # -fspv-debug=line
     -enable-16bit-types
 )
 
