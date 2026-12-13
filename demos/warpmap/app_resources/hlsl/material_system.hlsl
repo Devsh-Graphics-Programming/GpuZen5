@@ -46,7 +46,7 @@ struct MaterialSystem
     bool isBSDF(material_id_type matID)
     {
         MaterialType matType = (MaterialType)bxdfs[matID.id].materialType;
-        return bool(IsBSDFPacked & (1u << matID.id));
+        return bool(IsBSDFPacked & (1u << uint32_t(matType)));
     }
 
     bxdfnode_type getBxDFNode(material_id_type matID, NBL_REF_ARG(anisotropic_interaction_type) interaction) NBL_CONST_MEMBER_FUNC
