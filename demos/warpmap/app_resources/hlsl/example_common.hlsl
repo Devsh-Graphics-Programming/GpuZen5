@@ -347,31 +347,28 @@ struct Light
     ObjectID objectID;
 };
 
+// Follow Mitsuba 2 tolerance logic: 
+// https://github.com/mitsuba-renderer/mitsuba2/blob/62863cb3b58ab81ac5161908f39c2bfbf928cb9d/include/mitsuba/render/interaction.h#L64
 template<typename T>
 struct Tolerance
 {
-    NBL_CONSTEXPR_STATIC_INLINE T INTERSECTION_ERROR_BOUND_LOG2 = -12.0;
-
-    static T __common(uint16_t depth)
-    {
-        T depthRcp = 1.0 / T(depth);
-        return INTERSECTION_ERROR_BOUND_LOG2;
-    }
-
-    static T getStart(uint16_t depth)
-    {
-        return nbl::hlsl::exp2(__common(depth));
-    }
+    
+    // Constant from here : 
+    // https://github.com/mitsuba-renderer/mitsuba2/blob/62863cb3b58ab81ac5161908f39c2bfbf928cb9d/include/mitsuba/core/math.h#L36-L38
+    NBL_CONSTEXPR_STATIC_INLINE T TRACE_EPSILON = nbl::hlsl::numeric_limits<T>::epsilon * nbl::hlsl::numeric_limits<T>::round_error;
+    NBL_CONSTEXPR_STATIC_INLINE T RAY_EPSILON = TRACE_EPSILON * 1500;
+    NBL_CONSTEXPR_STATIC_INLINE T SHADOW_EPSILON = RAY_EPSILON * 10;
 
     static T getEnd(uint16_t depth)
     {
-        return 1.0 - nbl::hlsl::exp2(__common(depth) + 1.0);
+        return T(1) - SHADOW_EPSILON;
     }
 
     template<class Ray>
     static void adjust(NBL_REF_ARG(Ray) ray, const vector<T, 3> adjDirection, uint16_t depth)
     {
-        ray.origin += adjDirection * ray.intersectionT * getStart(depth);
+        const T maxComponent = hlsl::max(hlsl::abs(ray.origin.x), hlsl::max(hlsl::abs(ray.origin.y), hlsl::abs(ray.origin.z)));
+        ray.origin += adjDirection * (T(1) + maxComponent) * RAY_EPSILON;
     }
 };
 
