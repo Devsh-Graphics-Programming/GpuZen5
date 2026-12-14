@@ -1,0 +1,5 @@
+outs:
+- md5: fe11d0691009578cdea650a6f0978fba
+  size: 1029
+  hash: md5
+  path: render_1080p_smalllights.xml

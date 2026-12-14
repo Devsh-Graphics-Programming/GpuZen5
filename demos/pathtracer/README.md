@@ -6,7 +6,7 @@ Needs a GPU with Vulkan ray tracing, ray tracing position fetch, and invocation 
 
 ## Run
 
-Build the `pathtracer` target (see the [top-level README](../../README.md)) and run `build/bin/pathtracer.exe`. It loads `mitsuba/ditt/render_720p.xml`.
+Build the `pathtracer` target (see the [top-level README](../../README.md)) and run `build/bin/pathtracer.exe`. It loads `mitsuba/ditt/render_1080p_smalllights.xml`, the office at 1080p with 39 random small meshes and the lamp shades turned into lights. `--scene=render_720p.xml` loads the office with its original lights.
 
 | Argument | Effect |
 | --- | --- |
