@@ -142,6 +142,8 @@ struct MaterialSystem
         {
             case MaterialType::DIFFUSE:
             {
+                if (interaction.getNdotV() <= scalar_type(0.0) || _sample.getNdotL() <= scalar_type(0.0))
+                    return value_weight_type::create(0.0, 0.0);
                 value_weight_type ret = _cache.diffuseBxDF.evalAndWeight(_sample, interaction.isotropic);
                 ret._value *= bxdfs[matID.id].albedo;
                 return ret;
@@ -175,6 +177,12 @@ struct MaterialSystem
         {
             case MaterialType::DIFFUSE:
             {
+                if (interaction.getNdotV() <= scalar_type(0.0))
+                {
+                    ray_dir_info_type L;
+                    L.makeInvalid();
+                    return sample_type::create(L, hlsl::promote<vector3_type>(0.0));
+                }
                 typename diffuse_op_type::isocache_type dummycache;
                 return _cache.diffuseBxDF.generate(interaction, u.xy, dummycache);
             }
