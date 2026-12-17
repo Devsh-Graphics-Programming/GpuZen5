@@ -44,7 +44,7 @@ struct RenderPushConstants
     uint32_t sampleCount : MAX_SAMPLES_LOG2;
     uint32_t depth : MAX_DEPTH_LOG2;
     uint32_t sequenceSampleCountLog2 : 5;
-    uint32_t useKrivanekCompensation : 1;
+    uint32_t useOffensiveConstant : 1;
     uint32_t useNEE : 1;
     uint32_t useEnvmap : 1;
     E_ENV_METHOD envMethod : 2;
