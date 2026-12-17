@@ -19,6 +19,8 @@
 #include "nbl/this_example/sampling_builtin/CArchive.h"
 
 #include "nbl/builtin/hlsl/math/thin_lens_projection.hlsl"
+#include "nbl/builtin/hlsl/numbers.hlsl"
+#include "nbl/builtin/hlsl/tgmath.hlsl"
 
 #include "nbl/this_example/common.hpp"
 #include "nbl/this_example/builtin/build/spirv/keys.hpp"
@@ -404,12 +406,12 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
             return logFail("Failed to create resolve pipeline layout");
         }
 
-        const auto ensureRenderShaderLoaded = [this](const E_LIGHT_GEOMETRY geometry, const bool rwmc, const bool cornellBox) -> bool
+        const auto ensureRenderShaderLoaded = [this](const E_LIGHT_GEOMETRY geometry, const bool rwmc, const int scene) -> bool
         {
-          auto& shaderSlot = getRenderPipelineStorage(cornellBox).getShaders(rwmc)[geometry];
+          auto& shaderSlot = getRenderPipelineStorage(scene).getShaders(rwmc)[geometry];
           if (shaderSlot)
             return true;
-          shaderSlot = loadRenderShader(geometry, rwmc, cornellBox);
+          shaderSlot = loadRenderShader(geometry, rwmc, scene);
           return static_cast<bool>(shaderSlot);
         };
         const auto ensureResolveShaderLoaded = [this]() -> bool
@@ -421,7 +423,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         };
 
         const auto startupGeometry = static_cast<E_LIGHT_GEOMETRY>(guiControlled.PTPipeline);
-        if (!ensureRenderShaderLoaded(startupGeometry, guiControlled.useRWMC, guiControlled.cornellBox))
+        if (!ensureRenderShaderLoaded(startupGeometry, guiControlled.useRWMC, m_scene))
           return logFail("Failed to load current precompiled compute shader variant");
         if (guiControlled.useRWMC && !ensureResolveShaderLoaded())
           return logFail("Failed to load precompiled resolve compute shader");
@@ -430,7 +432,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
           startupGeometry,
           guiControlled.useRWMC,
           static_cast<E_POLYGON_METHOD>(guiControlled.polygonMethod),
-          guiControlled.cornellBox
+          m_scene
         );
         if (guiControlled.useRWMC)
           ensureResolvePipeline();
@@ -438,9 +440,9 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         for (auto geometry = 0u; geometry < ELG_COUNT; ++geometry)
         {
           for (const auto rwmc : { false, true })
-          for (const auto cornellBox : { false, true })
+          for (int scene = 0; scene < SceneCount; ++scene)
           {
-            if (!ensureRenderShaderLoaded(static_cast<E_LIGHT_GEOMETRY>(geometry), rwmc, cornellBox))
+            if (!ensureRenderShaderLoaded(static_cast<E_LIGHT_GEOMETRY>(geometry), rwmc, scene))
               return logFail("Failed to load precompiled compute shader variant");
           }
         }
@@ -978,12 +980,10 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
             { "zFar", &guiControlled.zFar, 110.f, 10000.f, "%.0f" },
           };
           const this_example::pt_ui::SComboRow renderComboRows[] = {
+            { "scene", &m_selectedScene, SceneNames, SceneCount },
             { "shader", &guiControlled.PTPipeline, shaderNames.data(), static_cast<int>(shaderNames.size()) },
             { "method", &guiControlled.polygonMethod, polygonMethodNames.data(), static_cast<int>(polygonMethodNames.size()) },
             { "env method", &guiControlled.envMethod, envMethodNames.data(), static_cast<int>(envMethodNames.size()) },
-          };
-          const this_example::pt_ui::SCheckboxRow renderCheckboxRows[] = {
-            { "cornell box", &guiControlled.cornellBox },
           };
           const this_example::pt_ui::SIntSliderRow renderIntRows[] = {
             { "spp", &guiControlled.spp, 1, (0x1u<<MaxSamplesLog2)-1 },
@@ -999,7 +999,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
             { "kappa", &guiControlled.rwmcParams.kappa, 0.1f, 8.0f, "%.3f" },
           };
           const this_example::pt_ui::STextRow diagnosticsRows[] = {
-            { "scene", guiControlled.cornellBox ? std::string("cornell box") : std::string("original") },
+            { "scene", std::string(SceneNames[m_scene]) },
             { "geometry", system::to_string(currentGeometry) },
             { "req. method", system::to_string(requestedMethod) },
             { "eff. method", system::to_string(currentVariant.effectiveMethod) },
@@ -1030,7 +1030,6 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
           const float maxLabelTextWidth = std::max({
             this_example::pt_ui::calcMaxTextWidth(cameraFloatRows, [](const auto& row) { return row.label; }),
             this_example::pt_ui::calcMaxTextWidth(renderComboRows, [](const auto& row) { return row.label; }),
-            this_example::pt_ui::calcMaxTextWidth(renderCheckboxRows, [](const auto& row) { return row.label; }),
             this_example::pt_ui::calcMaxTextWidth(renderIntRows, [](const auto& row) { return row.label; }),
             this_example::pt_ui::calcMaxTextWidth(rwmcCheckboxRows, [](const auto& row) { return row.label; }),
             this_example::pt_ui::calcMaxTextWidth(rwmcFloatRows, [](const auto& row) { return row.label; }),
@@ -1041,13 +1040,13 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
             this_example::pt_ui::calcMaxTextWidth(polygonMethodNames, [](const char* text) { return text; })
           );
           const float sliderPreviewWidth = this_example::pt_ui::calcMaxTextWidth(sliderPreviewTexts, [](const char* text) { return text; });
-          const float tableLabelColumnWidth = std::ceil(maxLabelTextWidth + style.FramePadding.x * 2.f + style.CellPadding.x * 2.f);
+          const float tableLabelColumnWidth = hlsl::ceil(maxLabelTextWidth + style.FramePadding.x * 2.f + style.CellPadding.x * 2.f);
           const float tableValueColumnMinWidth =
-            std::ceil(std::max(comboPreviewWidth, sliderPreviewWidth) + style.FramePadding.x * 2.f + style.ItemInnerSpacing.x + ImGui::GetFrameHeight() + 18.f);
+            hlsl::ceil(std::max(comboPreviewWidth, sliderPreviewWidth) + style.FramePadding.x * 2.f + style.ItemInnerSpacing.x + ImGui::GetFrameHeight() + 18.f);
           const float sectionTableWidth = tableLabelColumnWidth + tableValueColumnMinWidth + style.CellPadding.x * 4.f + style.ItemSpacing.x;
           const float contentWidth = std::max(maxStandaloneTextWidth, sectionTableWidth);
           const float panelWidth = std::min(
-            std::ceil(contentWidth + style.WindowPadding.x * 2.f),
+            hlsl::ceil(contentWidth + style.WindowPadding.x * 2.f),
             std::max(0.f, viewportSize.x - panelMargin * 2.f)
           );
           const float panelMaxHeight = ImMax(300.0f, viewportSize.y * 0.84f);
@@ -1088,6 +1087,9 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
               ImGui::Text("%.1f FPS  %.2f ms  avg(%u) %.2f ms", 1000.f / m_avgFrameMs, m_lastFrameMs, m_frameTimeHistoryCount, m_avgFrameMs);
             ImGui::Dummy(ImVec2(0.f, 2.f));
 
+            ImGui::SliderFloat("Light Intensity", &guiControlled.lightIntensity, 0.f, MaxLightIntensity, "%.4fx", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
+            if (m_scene == LargeAreaLight && currentGeometry == ELG_RECTANGLE)
+              ImGui::Text("Hemisphere Coverage: %.1f%%", hemisphereCoverage(m_lightModelMatrix));
             ImGui::Checkbox("Use Offensive Constant", &guiControlled.useOffensiveConstant);
             ImGui::Checkbox("Use NEE", &guiControlled.useNEE);
             ImGui::Checkbox("Use Envmap", &guiControlled.useEnvmap);
@@ -1110,8 +1112,6 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
                 if (this_example::pt_ui::beginSectionTable("##render_controls_table"))
                 {
                   this_example::pt_ui::setupSectionTable(tableLabelColumnWidth);
-                  for (const auto& row : renderCheckboxRows)
-                    this_example::pt_ui::checkboxRow(row);
                   for (const auto& row : renderComboRows)
                     this_example::pt_ui::comboRow(row);
                   for (const auto& row : renderIntRows)
@@ -1208,7 +1208,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
 
           if (ImGui::IsKeyPressed(ImGuiKey_End))
           {
-            m_lightModelMatrix = getDefaultLightModelMatrix(guiControlled.cornellBox);
+            m_lightModelMatrix = getDefaultLightModelMatrix(m_scene);
           }
 
           if (E_LIGHT_GEOMETRY::ELG_SPHERE == guiControlled.PTPipeline)
@@ -1310,8 +1310,8 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
 
       update();
 
-      if (guiControlled.cornellBox != m_appliedCornellBox)
-        resetCameraAndLightForScene();
+      if (m_selectedScene != m_scene)
+        switchScene();
 
       auto queue = getGraphicsQueue();
       auto cmdbuf = m_cmdBufs[resourceIx].get();
@@ -1346,12 +1346,13 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         pc.useOffensiveConstant = guiControlled.useOffensiveConstant;
         pc.useNEE = guiControlled.useNEE;
         pc.useEnvmap = guiControlled.useEnvmap;
-        pc.offensiveConstantScale = guiControlled.offensiveConstantScale;
+        pc.offensiveConstantScale = static_cast<uint32_t>(hlsl::round(std::clamp(guiControlled.offensiveConstantScale, 0.f, 1.f) * 65535.f));
+        pc.sqrtLightIntensity = static_cast<uint32_t>(hlsl::round(hlsl::sqrt(guiControlled.lightIntensity / MaxLightIntensity) * 65535.f));
         const auto warpExtent = m_envMapView->getCreationParameters().image->getCreationParameters().extent;
         if (guiControlled.useRWMC)
         {
           rwmcPushConstants.renderPushConstants = pc;
-          rwmcPushConstants.splattingParameters = rwmc::SPackedSplattingParameters::create(guiControlled.rwmcParams.base, guiControlled.rwmcParams.start, CascadeCount);
+          rwmcPushConstants.splattingParameters = rwmc::SPackedSplattingParameters::create(guiControlled.rwmcParams.base, effectiveRWMCStart(), CascadeCount);
         }
       };
       updatePathtracerPushConstants();
@@ -1468,7 +1469,9 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         IGPUComputePipeline* pipeline = ensureResolvePipeline();
         if (pipeline)
         {
-          resolvePushConstants.resolveParameters = rwmc::SResolveParameters::create(guiControlled.rwmcParams);
+          auto resolveParams = guiControlled.rwmcParams;
+          resolveParams.start = effectiveRWMCStart();
+          resolvePushConstants.resolveParameters = rwmc::SResolveParameters::create(resolveParams);
 
           cmdbuf->bindComputePipeline(pipeline);
           cmdbuf->bindDescriptorSets(EPBP_COMPUTE, pipeline->getLayout(), 0u, 1u, &m_descriptorSet.get());
@@ -1866,11 +1869,16 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       guiControlled.rwmcParams.sampleCount = guiControlled.spp;
     }
 
+    float effectiveRWMCStart() const
+    {
+      return guiControlled.rwmcParams.start * std::max(guiControlled.lightIntensity, 0.0001f);
+    }
+
     void resetRWMCParamsToDefaults()
     {
       guiControlled.rwmcParams.base = 2.5f;
       // scale up by 2 to take into account that sampling makes PDF be small and quotient to grow
-      guiControlled.rwmcParams.start = hlsl::dot<float32_t3>(hlsl::transpose(colorspace::scRGBtoXYZ)[1], LightEminence)/pow(guiControlled.rwmcParams.base,CascadeCount)*2.f;
+      guiControlled.rwmcParams.start = hlsl::dot<float32_t3>(hlsl::transpose(colorspace::scRGBtoXYZ)[1], LightEminence) / hlsl::pow<double>(guiControlled.rwmcParams.base, CascadeCount) * 2.f;
       guiControlled.rwmcParams.minReliableLuma = 0.25f;
       guiControlled.rwmcParams.kappa = 3.0f;
       guiControlled.rwmcParams.sampleCount = guiControlled.spp;
@@ -2604,12 +2612,16 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       savePipelineCache();
     }
 
-    smart_refctd_ptr<IShader> loadRenderShader(const E_LIGHT_GEOMETRY geometry, const bool rwmc, const bool cornellBox)
+    smart_refctd_ptr<IShader> loadRenderShader(const E_LIGHT_GEOMETRY geometry, const bool rwmc, const int scene)
     {
       switch (geometry)
       {
         case ELG_SPHERE:
-          if (cornellBox)
+          if (scene == LargeAreaLight)
+            return rwmc ?
+              loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.sphere.rwmc.large")>() :
+              loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.sphere.large")>();
+          if (scene == CornellBox)
             return rwmc ?
               loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.sphere.rwmc.cornell")>() :
               loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.sphere.cornell")>();
@@ -2617,7 +2629,11 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
             loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.sphere.rwmc")>() :
             loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.sphere")>();
         case ELG_TRIANGLE:
-          if (cornellBox)
+          if (scene == LargeAreaLight)
+            return rwmc ?
+              loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.triangle.rwmc.large")>() :
+              loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.triangle.large")>();
+          if (scene == CornellBox)
             return rwmc ?
               loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.triangle.rwmc.cornell")>() :
               loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.triangle.cornell")>();
@@ -2625,7 +2641,11 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
             loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.triangle.rwmc")>() :
             loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.triangle")>();
         case ELG_RECTANGLE:
-          if (cornellBox)
+          if (scene == LargeAreaLight)
+            return rwmc ?
+              loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.rectangle.rwmc.large")>() :
+              loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.rectangle.large")>();
+          if (scene == CornellBox)
             return rwmc ?
               loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.rectangle.rwmc.cornell")>() :
               loadPrecompiledShader<NBL_CORE_UNIQUE_STRING_LITERAL_TYPE("pt.compute.rectangle.cornell")>();
@@ -2637,18 +2657,68 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       }
     }
 
-    SRenderPipelineStorage& getRenderPipelineStorage(const bool cornellBox) { return m_renderPipelines[cornellBox ? 1u : 0u]; }
-    const SRenderPipelineStorage& getRenderPipelineStorage(const bool cornellBox) const { return m_renderPipelines[cornellBox ? 1u : 0u]; }
+    SRenderPipelineStorage& getRenderPipelineStorage(const int scene) { return m_renderPipelines[scene]; }
+    const SRenderPipelineStorage& getRenderPipelineStorage(const int scene) const { return m_renderPipelines[scene]; }
 
-    static hlsl::float32_t4x4 getDefaultLightModelMatrix(const bool cornellBox)
+    static hlsl::float32_t4x4 getDefaultLightModelMatrix(const int scene)
     {
-      return cornellBox ? DefaultCornellBoxLightModelMatrix : DefaultLightModelMatrix;
+      if (scene == LargeAreaLight)
+      {
+        // Half-width 18 times the height subtends 95% of the upper hemisphere.
+        return hlsl::float32_t4x4{
+          108, 0, 0, 0,
+          0, 0, 108, 0,
+          0, -1, 0, 0,
+          -54, 3, -54, 1
+        };
+      }
+      return scene == CornellBox ? DefaultCornellBoxLightModelMatrix : DefaultLightModelMatrix;
+    }
+
+    // Solid angle at the floor origin.
+    static float hemisphereCoverage(const hlsl::float32_t4x4& light)
+    {
+      using Vec = hlsl::float32_t3;
+      const auto xyz = [&](int row) { return Vec(light[row][0], light[row][1], light[row][2]); };
+      const Vec origin = xyz(3), x = xyz(0), y = xyz(1);
+      const Vec corners[] = {origin, origin + x, origin + x + y, origin + y};
+      // Clip to the upper hemisphere before triangulating the spherical polygon.
+      Vec vertices[5];
+      int count = 0;
+      Vec previous = corners[3];
+      for (const Vec& current : corners)
+      {
+        if ((previous.y > 0) != (current.y > 0))
+          vertices[count++] = previous + (current - previous) * (previous.y / (previous.y - current.y));
+        if (current.y > 0)
+          vertices[count++] = current;
+        previous = current;
+      }
+      for (int i = 0; i < count; ++i)
+      {
+        if (hlsl::length(vertices[i]) < 1e-6f)
+          return 0.f;
+        vertices[i] = hlsl::normalize(vertices[i]);
+      }
+      double angle = 0;
+      for (int i = 2; i < count; ++i)
+      {
+        const Vec a = vertices[0], b = vertices[i-1], c = vertices[i];
+        angle += 2.0 * hlsl::atan2<double>(hlsl::dot(a, hlsl::cross(b, c)),
+          1.0 + hlsl::dot(a, b) + hlsl::dot(b, c) + hlsl::dot(c, a));
+      }
+      return static_cast<float>(hlsl::abs(angle) * 50.0 / hlsl::numbers::pi<double>);
     }
 
     void resetCameraAndLightForScene()
     {
       core::vectorSIMDf cameraPosition, cameraTarget;
-      if (guiControlled.cornellBox)
+      if (m_scene == LargeAreaLight)
+      {
+        cameraPosition = core::vectorSIMDf(0, 2.8f, -3.4f);
+        cameraTarget = core::vectorSIMDf(0, 0.3f, 0.25f);
+      }
+      else if (m_scene == CornellBox)
       {
         cameraPosition = core::vectorSIMDf(0, 1, -3.4f);
         cameraTarget = core::vectorSIMDf(0, 1, 0);
@@ -2660,8 +2730,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       }
       const auto proj = hlsl::math::thin_lens::rhPerspectiveFovMatrix<float>(hlsl::radians(guiControlled.fov), float(WindowDimensions.x) / float(WindowDimensions.y), guiControlled.zNear, guiControlled.zFar);
       m_camera = Camera(cameraPosition, cameraTarget, proj);
-      m_lightModelMatrix = getDefaultLightModelMatrix(guiControlled.cornellBox);
-      m_appliedCornellBox = guiControlled.cornellBox;
+      m_lightModelMatrix = getDefaultLightModelMatrix(m_scene);
     }
 
     struct SCommandLineOptions
@@ -2685,7 +2754,8 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
     {
       const SResolvePipelineState noResolve = {};
       return cached_pipeline_state::getRunningPipelineBuildCount(m_renderPipelines[0], m_resolvePipelineState) +
-        cached_pipeline_state::getRunningPipelineBuildCount(m_renderPipelines[1], noResolve);
+        cached_pipeline_state::getRunningPipelineBuildCount(m_renderPipelines[1], noResolve) +
+        cached_pipeline_state::getRunningPipelineBuildCount(m_renderPipelines[2], noResolve);
     }
 
     size_t getKnownRenderPipelineCount() const
@@ -2731,7 +2801,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         if (
           existing.geometry == job.geometry &&
           existing.rwmc == job.rwmc &&
-          existing.cornellBox == job.cornellBox &&
+          existing.scene == job.scene &&
           getRenderVariantInfo(existing.geometry, existing.method).pipelineMethod ==
           getRenderVariantInfo(job.geometry, job.method).pipelineMethod
         )
@@ -2750,14 +2820,14 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         return m_resolvePipelineState.pendingPipeline.valid();
       }
 
-      auto& storage = getRenderPipelineStorage(job.cornellBox);
+      auto& storage = getRenderPipelineStorage(job.scene);
       auto& pipelines = storage.getPipelines(job.rwmc);
       auto& pendingPipelines = storage.getPendingPipelines(job.rwmc);
       const auto methodIx = static_cast<size_t>(getRenderVariantInfo(job.geometry, job.method).pipelineMethod);
       if (pipelines[job.geometry][methodIx] || pendingPipelines[job.geometry][methodIx].valid())
         return false;
 
-      ensureRenderPipeline(job.geometry, job.rwmc, job.method, job.cornellBox);
+      ensureRenderPipeline(job.geometry, job.rwmc, job.method, job.scene);
       return pendingPipelines[job.geometry][methodIx].valid();
     }
 
@@ -2883,9 +2953,9 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         );
     }
 
-    IGPUComputePipeline* ensureRenderPipeline(const E_LIGHT_GEOMETRY geometry, const bool rwmc, const E_POLYGON_METHOD polygonMethod, const bool cornellBox)
+    IGPUComputePipeline* ensureRenderPipeline(const E_LIGHT_GEOMETRY geometry, const bool rwmc, const E_POLYGON_METHOD polygonMethod, const int scene)
     {
-      auto& storage = getRenderPipelineStorage(cornellBox);
+      auto& storage = getRenderPipelineStorage(scene);
       auto& pipelines = storage.getPipelines(rwmc);
       auto& pendingPipelines = storage.getPendingPipelines(rwmc);
       const auto variantInfo = getRenderVariantInfo(geometry, polygonMethod);
@@ -2930,9 +3000,9 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       m_pipelineCache.warmup.skippedJobs = 0ull;
       const auto currentGeometry = static_cast<E_LIGHT_GEOMETRY>(guiControlled.PTPipeline);
       const auto currentMethod = static_cast<E_POLYGON_METHOD>(guiControlled.polygonMethod);
-      const auto enqueueRenderVariants = [this, currentGeometry](const E_LIGHT_GEOMETRY geometry, const E_POLYGON_METHOD preferredMethod, const bool cornellBox) -> void
+      const auto enqueueRenderVariants = [this, currentGeometry](const E_LIGHT_GEOMETRY geometry, const E_POLYGON_METHOD preferredMethod, const int scene) -> void
       {
-        const auto enqueueForMethods = [this, geometry, cornellBox](const std::initializer_list<E_POLYGON_METHOD> methods, const bool preferRWMC) -> void
+        const auto enqueueForMethods = [this, geometry, scene](const std::initializer_list<E_POLYGON_METHOD> methods, const bool preferRWMC) -> void
         {
           const bool rwmcOrder[2] = { preferRWMC, !preferRWMC };
           for (const auto method : methods)
@@ -2944,7 +3014,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
                 .geometry = geometry,
                 .rwmc = rwmc,
                 .method = method,
-                .cornellBox = cornellBox
+                .scene = scene
               });
             }
           }
@@ -2999,15 +3069,16 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         }
       };
 
-      for (const auto cornellBox : { guiControlled.cornellBox, !guiControlled.cornellBox })
+      for (int i = 0; i < SceneCount; ++i)
       {
-        enqueueRenderVariants(currentGeometry, currentMethod, cornellBox);
+        const int scene = (m_scene + i) % SceneCount;
+        enqueueRenderVariants(currentGeometry, currentMethod, scene);
         for (auto geometry = 0u; geometry < ELG_COUNT; ++geometry)
         {
           const auto geometryEnum = static_cast<E_LIGHT_GEOMETRY>(geometry);
           if (geometryEnum == currentGeometry)
             continue;
-          enqueueRenderVariants(geometryEnum, currentMethod, cornellBox);
+          enqueueRenderVariants(geometryEnum, currentMethod, scene);
         }
       }
       enqueueWarmupJob({ .type = SWarmupJob::E_TYPE::Resolve });
@@ -3031,7 +3102,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         static_cast<E_LIGHT_GEOMETRY>(guiControlled.PTPipeline),
         guiControlled.useRWMC,
         static_cast<E_POLYGON_METHOD>(guiControlled.polygonMethod),
-        guiControlled.cornellBox
+        m_scene
       );
     }
 
@@ -3040,7 +3111,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
     smart_refctd_ptr<CSimpleResizeSurface<CDefaultSwapchainFramebuffers>> m_surface;
 
     smart_refctd_ptr<IGPUCommandPool> m_cmdPool;
-    std::array<SRenderPipelineStorage, 2> m_renderPipelines;
+    std::array<SRenderPipelineStorage, SceneCount> m_renderPipelines;
     smart_refctd_ptr<IGPUPipelineLayout> m_renderPipelineLayout;
     smart_refctd_ptr<IGPUPipelineLayout> m_rwmcRenderPipelineLayout;
     SResolvePipelineState m_resolvePipelineState;
@@ -3110,7 +3181,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       int depth = 3;
       rwmc::SResolveParameters::SCreateParams rwmcParams;
       bool useRWMC = false;
-      bool cornellBox = PT_CORNELL_BOX_DEFAULT != 0;
+      float lightIntensity = 1.f;
       bool useOffensiveConstant = false;
       bool useEnvmap = false;
       bool useNEE = true;
@@ -3131,8 +3202,44 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       0.0f, -0.4f, 0.0f, 0.0f,
       -0.2f, 1.98f, -0.2f, 1.0f,
     };
-    hlsl::float32_t4x4 m_lightModelMatrix = getDefaultLightModelMatrix(PT_CORNELL_BOX_DEFAULT != 0);
-    bool m_appliedCornellBox = PT_CORNELL_BOX_DEFAULT != 0;
+    hlsl::float32_t4x4 m_lightModelMatrix = DefaultCornellBoxLightModelMatrix;
+    static constexpr const char* SceneNames[SceneCount] = { "Original", "Cornell Box", "Large Area Light" };
+    int m_scene = CornellBox;
+    int m_selectedScene = CornellBox;
+    struct SceneState
+    {
+      GUIControllables controls;
+      core::vectorSIMDf position, target;
+      hlsl::float32_t4x4 light;
+    };
+    std::array<std::optional<SceneState>, SceneCount> m_savedScenes;
+
+    void switchScene()
+    {
+      m_savedScenes[m_scene] = SceneState{guiControlled,
+        m_camera.getPosition(), m_camera.getTarget(), m_lightModelMatrix};
+      m_scene = m_selectedScene;
+      if (const auto& saved = m_savedScenes[m_scene])
+      {
+        guiControlled = saved->controls;
+        resetCameraAndLightForScene();
+        m_camera.setPosition(saved->position);
+        m_camera.setTarget(saved->target);
+        m_lightModelMatrix = saved->light;
+        return;
+      }
+      guiControlled = GUIControllables{};
+      if (m_scene == LargeAreaLight)
+      {
+        guiControlled.PTPipeline = ELG_RECTANGLE;
+        guiControlled.polygonMethod = EPM_SOLID_ANGLE;
+        guiControlled.spp = 1;
+        guiControlled.lightIntensity = 0.03f;
+      }
+      resetRWMCParamsToDefaults();
+      resetCameraAndLightForScene();
+    }
+
     TransformRequestParams m_transformParams;
 
     clock_t::time_point m_startupBeganAt = clock_t::now();

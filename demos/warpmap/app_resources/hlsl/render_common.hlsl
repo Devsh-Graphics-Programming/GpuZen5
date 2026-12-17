@@ -40,7 +40,8 @@ struct RenderPushConstants
     float32_t3 lightY;
     float32_t lightZscale;
     float32_t3 lightPos;
-    float32_t offensiveConstantScale;
+    uint32_t offensiveConstantScale : 16;
+    uint32_t sqrtLightIntensity : 16;
     uint32_t sampleCount : MAX_SAMPLES_LOG2;
     uint32_t depth : MAX_DEPTH_LOG2;
     uint32_t sequenceSampleCountLog2 : 5;
@@ -53,6 +54,7 @@ struct RenderPushConstants
 #undef MAX_SAMPLES_LOG2
 #undef MAX_DEPTH_LOG2
 
+NBL_CONSTEXPR float32_t MaxLightIntensity = 100.f;
 NBL_CONSTEXPR float32_t3 LightEminence = float32_t3(30.0f, 25.0f, 15.0f);
 NBL_CONSTEXPR uint32_t RenderWorkgroupSizeSqrt = 8u;
 NBL_CONSTEXPR uint32_t RenderWorkgroupSize = RenderWorkgroupSizeSqrt*RenderWorkgroupSizeSqrt;
