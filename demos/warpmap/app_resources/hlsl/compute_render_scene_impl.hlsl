@@ -138,12 +138,12 @@ void runPersistent()
 	pathtracer.nee.lights = lights;
 	pathtracer.nee.envSampler = env_direction_sampler_type::create(renderPushConstants.envMethod);
 	pathtracer.nee.envLightPdf = renderPushConstants.useEnvmap ? 0.5 : 0.0;
+	pathtracer.nee.offensiveConstantScale = renderPushConstants.useOffensiveConstant ? renderPushConstants.offensiveConstantScale : 0.0;
 	pathtracer.materialSystem.bxdfs = bxdfs;
 	pathtracer.bxdfWeightThreshold = 0.0001;
 	pathtracer.lumaContributionThreshold = hlsl::dot(colorspace::scRGBtoXYZ[1], colorspace::eotf::sRGB(hlsl::promote<spectral_t>(1.0 / 255.0)));
 	pathtracer.spectralTypeToLumaCoeffs = colorspace::scRGBtoXYZ[1];
 	LuminanceAccessor<float32_t> luminanceAccessor;
-	pathtracer.krivanekCoeff = renderPushConstants.useKrivanekCompensation ? (0.5 * numbers::inv_pi<float32_t>) : 0.0;
 	pathtracer.useNEE = renderPushConstants.useNEE;
 	pathtracer.useEnvmap = renderPushConstants.useEnvmap;
 

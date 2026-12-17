@@ -1088,7 +1088,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
               ImGui::Text("%.1f FPS  %.2f ms  avg(%u) %.2f ms", 1000.f / m_avgFrameMs, m_lastFrameMs, m_frameTimeHistoryCount, m_avgFrameMs);
             ImGui::Dummy(ImVec2(0.f, 2.f));
 
-            ImGui::Checkbox("Use krivanek compensation", &guiControlled.useKrivanekCompensation);
+            ImGui::Checkbox("Use Offensive Constant", &guiControlled.useOffensiveConstant);
             ImGui::Checkbox("Use NEE", &guiControlled.useNEE);
             ImGui::Checkbox("Use Envmap", &guiControlled.useEnvmap);
             ImGui::SliderFloat("Offensive Constant Scale", &guiControlled.offensiveConstantScale, 0, 1);
@@ -1343,7 +1343,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
         pc.depth = guiControlled.depth;
         pc.sequenceSampleCountLog2 = m_sequenceSamplesLog2;
         pc.envMethod = static_cast<E_ENV_METHOD>(guiControlled.envMethod);
-        pc.useKrivanekCompensation = guiControlled.useKrivanekCompensation;
+        pc.useOffensiveConstant = guiControlled.useOffensiveConstant;
         pc.useNEE = guiControlled.useNEE;
         pc.useEnvmap = guiControlled.useEnvmap;
         pc.offensiveConstantScale = guiControlled.offensiveConstantScale;
@@ -3111,7 +3111,7 @@ class HLSLComputePathtracer final : public SimpleWindowedApplication, public zen
       rwmc::SResolveParameters::SCreateParams rwmcParams;
       bool useRWMC = false;
       bool cornellBox = PT_CORNELL_BOX_DEFAULT != 0;
-      bool useKrivanekCompensation = false;
+      bool useOffensiveConstant = false;
       bool useEnvmap = false;
       bool useNEE = true;
       float offensiveConstantScale = 1;

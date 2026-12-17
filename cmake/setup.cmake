@@ -19,9 +19,9 @@ endif()
 set(CMAKE_CONFIGURATION_TYPES Debug Release RelWithDebInfo)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<AND:$<CONFIG:Debug>,$<BOOL:${ENABLE_DEBUG}>>:Debug>DLL") # match the package crt
 
-file(DOWNLOAD "https://github.com/Devsh-Graphics-Programming/Nabla/releases/download/gpu-zen-2026-12-14/NablaSDK.cmake"
+file(DOWNLOAD "https://github.com/Devsh-Graphics-Programming/Nabla/releases/download/gpu-zen-2026-12-16/NablaSDK.cmake"
     "${CMAKE_BINARY_DIR}/NablaSDK.cmake" # the module verifies the sdk archives
-    EXPECTED_HASH SHA256=68447f36e8476127c2926588f80cd113581687409f73046ac0c73431e1873d37 TLS_VERIFY ON)
+    EXPECTED_HASH SHA256=9bb82191448ab740c84d169f7109f89fe486c78c7def49e16a40eeec724fb615 TLS_VERIFY ON)
 include("${CMAKE_BINARY_DIR}/NablaSDK.cmake")
 nabla_acquire_sdk(DEBUG ${ENABLE_DEBUG})
 find_package(Nabla CONFIG REQUIRED COMPONENTS Core NSC ImGui Cameras)

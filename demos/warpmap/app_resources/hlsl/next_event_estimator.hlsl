@@ -223,7 +223,7 @@ struct ShapeSampling<T, PST_TRIANGLE, PPM_APPROX_PROJECTED_SOLID_ANGLE>
 {
     using scalar_type = T;
     using vector3_type = vector<T, 3>;
-    using sampler_type = sampling::ProjectedSphericalTriangle<scalar_type, sampling::SWM_SOLID_ANGLE, false>;
+    using sampler_type = sampling::ProjectedSphericalTriangle<scalar_type, sampling::SWM_SOLID_ANGLE>;
 
     static ShapeSampling<T, PST_TRIANGLE, PPM_APPROX_PROJECTED_SOLID_ANGLE> create(NBL_CONST_REF_ARG(Shape<T, PST_TRIANGLE>) tri)
     {
@@ -301,21 +301,14 @@ vector<T, 4> getLtcCoeffsForRayOrigin(NBL_CONST_REF_ARG(Ray) ray)
   return ltcMatMap.SampleLevel(ltcMatMapSampler, uv, 0);
 }
 
-#define LTC_SAMPLER 2
-
 template<typename T>
 struct ShapeSampling<T, PST_TRIANGLE, PPM_APPROX_BXDF_PROJECTED_SOLID_ANGLE>
 {
   using scalar_type = T;
   using vector3_type = vector<T, 3>;
   using this_type = ShapeSampling<T, PST_TRIANGLE, PPM_APPROX_BXDF_PROJECTED_SOLID_ANGLE>;
-#if LTC_SAMPLER==4
-  NBL_CONSTEXPR_STATIC scalar_type OFFENSIVE_CONSTANT = numbers::inv_pi<T>;
-#else
-  NBL_CONSTEXPR_STATIC scalar_type OFFENSIVE_CONSTANT = 0;
-#endif
 
-  using ltc_spherical_sampler_type = sampling::SphericalTriangle<T>;
+  using ltc_spherical_sampler_type = sampling::ProjectedSphericalTriangle<scalar_type, sampling::SWM_SOLID_ANGLE>;
   using ltc_mapping_type = nbl::hlsl::sampling::LTCMapping<T, ltc_spherical_sampler_type>;
 
   template<typename Ray>
@@ -333,9 +326,7 @@ struct ShapeSampling<T, PST_TRIANGLE, PPM_APPROX_BXDF_PROJECTED_SOLID_ANGLE>
   template<typename Ray>
   scalar_type backwardWeight(NBL_CONST_REF_ARG(Ray) ray)
   {
-    const scalar_type offensiveConstant = getRenderPushConstants().offensiveConstantScale * OFFENSIVE_CONSTANT;
-    return 
-      max(0, ltcSampler.backwardWeight(ray.direction) - offensiveConstant);
+    return ltcSampler.backwardWeight(ray.direction);
   }
 
   template<class Aniso>
@@ -352,8 +343,7 @@ struct ShapeSampling<T, PST_TRIANGLE, PPM_APPROX_BXDF_PROJECTED_SOLID_ANGLE>
     }
 
     pdf = ltcSampler.forwardPdf(xi.xy, cache);
-    const scalar_type offensiveConstant = getRenderPushConstants().offensiveConstantScale * OFFENSIVE_CONSTANT;
-    weight = max(ltcSampler.forwardWeight(xi.xy, cache) - offensiveConstant, 0);
+    weight = ltcSampler.forwardWeight(xi.xy, cache);
 
     const vector3_type N = tri.getNormalTimesArea();
     newRayMaxT = hlsl::dot<vector3_type>(N, tri.vertex0 - origin) / hlsl::dot<vector3_type>(N, L);
@@ -419,7 +409,6 @@ struct ShapeSampling<T, PST_RECTANGLE, PPM_SOLID_ANGLE>
     template<typename Ray>
     scalar_type backwardWeight(NBL_CONST_REF_ARG(Ray) ray)
     {
-        scalar_type pdf;
         matrix<scalar_type, 3, 3> rectNormalBasis;
         vector<T, 2> rectExtents;
         rect.getNormalBasis(rectNormalBasis, rectExtents);
@@ -427,12 +416,10 @@ struct ShapeSampling<T, PST_RECTANGLE, PPM_SOLID_ANGLE>
         sphR0.origin = rect.offset;
         sphR0.extents = rectExtents;
         sphR0.basis = rectNormalBasis;
-        scalar_type solidAngle = sphR0.solidAngle(ray.origin).value;
-        if (solidAngle > numeric_limits<scalar_type>::min)
-            pdf = 1.f / solidAngle;
-        else
-            pdf = bit_cast<scalar_type>(numeric_limits<scalar_type>::infinity);
-        return pdf;
+        const sampling::SphericalRectangle<scalar_type> rectSampler = sampling::SphericalRectangle<scalar_type>::create(sphR0, ray.origin);
+        if (rectSampler.solidAngle > numeric_limits<scalar_type>::min)
+            return rectSampler.backwardWeight(ray.direction);
+        return bit_cast<scalar_type>(numeric_limits<scalar_type>::infinity);
     }
 
     template<class Aniso>
@@ -510,8 +497,7 @@ struct ShapeSampling<T, PST_RECTANGLE, PPM_APPROX_PROJECTED_SOLID_ANGLE>
         sphR0.extents = rectExtents;
         sphR0.basis = rectNormalBasis;
         sampling::ProjectedSphericalRectangle<scalar_type> psr = sampling::ProjectedSphericalRectangle<scalar_type>::create(sphR0, ray.origin, ray.normalAtOrigin, ray.wasBSDFAtOrigin);
-        // the normalized hit position on the rectangle is a different point because the warp isn't linear in surface coordinates.
-        const scalar_type pdf = psr.backwardPdf(ray.direction);
+        const scalar_type pdf = psr.backwardWeight(ray.direction);
         return pdf < numeric_limits<scalar_type>::max ? pdf : numeric_limits<scalar_type>::max;
     }
 
@@ -554,11 +540,6 @@ struct ShapeSampling<T, PST_RECTANGLE, PPM_APPROX_BXDF_PROJECTED_SOLID_ANGLE>
     using scalar_type = T;
     using vector3_type = vector<T, 3>;
     using this_type = ShapeSampling<T, PST_RECTANGLE, PPM_APPROX_BXDF_PROJECTED_SOLID_ANGLE>;
-  #if LTC_SAMPLER==4
-    NBL_CONSTEXPR_STATIC scalar_type OFFENSIVE_CONSTANT = numbers::inv_pi<T>;
-  #else
-    NBL_CONSTEXPR_STATIC scalar_type OFFENSIVE_CONSTANT = 0;
-  #endif
 
     using ltc_spherical_sampler_type = nbl::hlsl::sampling::ProjectedSphericalQuad<T, false>;
     using ltc_mapping_type = nbl::hlsl::sampling::LTCMapping<T, ltc_spherical_sampler_type>;
@@ -583,9 +564,7 @@ struct ShapeSampling<T, PST_RECTANGLE, PPM_APPROX_BXDF_PROJECTED_SOLID_ANGLE>
     template<typename Ray>
     scalar_type backwardWeight(NBL_CONST_REF_ARG(Ray) ray)
     {
-      const scalar_type offensiveConstant = getRenderPushConstants().offensiveConstantScale * OFFENSIVE_CONSTANT;
-      return 
-        max(0, ltcSampler.backwardWeight(ray.direction) - offensiveConstant);
+      return ltcSampler.backwardWeight(ray.direction);
     }
 
     template<class Aniso>
@@ -602,8 +581,7 @@ struct ShapeSampling<T, PST_RECTANGLE, PPM_APPROX_BXDF_PROJECTED_SOLID_ANGLE>
       }
 
       pdf = ltcSampler.forwardPdf(xi.xy, cache);
-      const scalar_type offensiveConstant = getRenderPushConstants().offensiveConstantScale * OFFENSIVE_CONSTANT;
-      weight = max(ltcSampler.forwardWeight(xi.xy, cache) - offensiveConstant, 0);
+      weight = ltcSampler.forwardWeight(xi.xy, cache);
 
       const vector3_type N = rect.getNormalTimesArea();
       newRayMaxT = hlsl::dot<vector3_type>(N, rect.offset - origin) / hlsl::dot<vector3_type>(N, L);
@@ -683,14 +661,31 @@ struct NextEventEstimator
         return shape_sampling_type::create(shape);
     }
 
+    scalar_type getEnvOffensiveConstant()
+    {
+        return offensiveConstantScale * scalar_type(0.5) * numbers::inv_pi<scalar_type>;
+    }
+
+    scalar_type getShapeOffensiveConstant()
+    {
+        const scalar_type baseConstant = (EffectivePPM == PPM_APPROX_PROJECTED_SOLID_ANGLE || EffectivePPM == PPM_APPROX_BXDF_PROJECTED_SOLID_ANGLE)
+            ? numbers::inv_pi<scalar_type>
+            : (scalar_type(0.5) * numbers::inv_pi<scalar_type>);
+        return offensiveConstantScale * baseConstant;
+    }
+
     scalar_type backwardWeight(NBL_CONST_REF_ARG(scene_type) scene, light_id_type lightID, NBL_CONST_REF_ARG(ray_type) ray)
     {
         if (lightID.id == getEnvLightId().id)
-          return envLightPdf * envSampler.backwardWeight(ray.direction, ray.normalAtOrigin);
+        {
+            const scalar_type weight = hlsl::max(envSampler.backwardWeight(ray.direction, ray.normalAtOrigin) - getEnvOffensiveConstant(), scalar_type(0));
+            return envLightPdf * weight;
+        }
         const light_type light = lights[0u];
         const shape_type shape = __getShape(light.objectID.id, scene);
         const shape_sampling_type sampling = __getShapeSamplingType(shape, ray);
-        return (scalar_type(1) - envLightPdf) * sampling.template backwardWeight<ray_type>(ray) / scalar_type(scene_type::SCENE_LIGHT_COUNT);
+        const scalar_type weight = hlsl::max(sampling.template backwardWeight<ray_type>(ray) - getShapeOffensiveConstant(), scalar_type(0));
+        return (scalar_type(1) - envLightPdf) * weight / scalar_type(scene_type::SCENE_LIGHT_COUNT);
     }
 
     template<class MaterialSystem>
@@ -713,7 +708,8 @@ struct NextEventEstimator
           ray_dir_info_type rayL;
           rayL.setDirection(direction);
           retval.sample_ = sample_type::create(rayL,interaction.getT(),interaction.getB(),NdotL);
-          retval.quotient_weight = quotient_weight_type::create(envSample.quotient_weight.quotient() / envLightPdf, envLightPdf * envSample.quotient_weight.weight());
+          const scalar_type envWeight = hlsl::max(envSample.quotient_weight.weight() - getEnvOffensiveConstant(), scalar_type(0));
+          retval.quotient_weight = quotient_weight_type::create(envSample.quotient_weight.quotient() / envLightPdf, envLightPdf * envWeight);
           retval.newRayMaxT = 2 * scene.getRadius();
 
           return retval;
@@ -743,15 +739,7 @@ struct NextEventEstimator
             rayL.setDirection(sampleL);
             retval.sample_ = sample_type::create(rayL,interaction.getT(),interaction.getB(),NdotL);
 
-            // Nasty little experiement where we lie about MIS weights to use BxDF samples more
-            // Logic is that as the light slowly takes up an entire hemisphere, it becomes a uniform distribution and BxDF without MIS will be better
-            if (false)
-            {
-                if (PPM==PPM_SOLID_ANGLE)
-                    weight -= 0.5f/numbers::pi<scalar_type>;
-                else if (PPM==PPM_APPROX_PROJECTED_SOLID_ANGLE) // NOTE: if lying about MIS weight and rescaling Proj SA to SA by factor of 2, use same weight as SA
-                    weight -= 1.f/numbers::pi<scalar_type>;
-            }
+            weight = hlsl::max(weight - getShapeOffensiveConstant(), scalar_type(0));
 
             newRayMaxT *= tolerance_method_type::getEnd(ray.depth);
             pdf *= (scalar_type(1) - envLightPdf) / scalar_type(scene_type::SCENE_LIGHT_COUNT);
@@ -789,6 +777,7 @@ struct NextEventEstimator
     light_type lights[scene_type::SCENE_LIGHT_COUNT];
     EnvSamplerT envSampler;
     scalar_type envLightPdf;
+    scalar_type offensiveConstantScale;
 };
 
 #endif
