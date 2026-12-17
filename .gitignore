@@ -66,3 +66,15 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# demo run output, written to the working directory (demos/<name> when started from Visual Studio)
+imgui.ini
+owen_sampler_buffer.bin
+/tmp/
+demos/sampler_benchmarks/*TestLog.txt
+demos/sampler_benchmarks/SamplerBench.json
+demos/sampler_benchmarks/history/
+demos/pathtracer/benchmarks/*/
+demos/pathtracer/dumps/
+demos/pathtracer/views/
+demos/warpmap/31_hlslpathtracer_scene_*.png

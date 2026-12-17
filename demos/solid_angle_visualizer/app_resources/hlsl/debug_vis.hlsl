@@ -54,25 +54,6 @@ struct DebugRecorder
          DebugDataBuffer[0].triangleFan.solidAngles[tri] = solidAngles[tri];
    }
 
-   static void recordParallelogram(float32_t area, uint32_t convexMask, uint32_t n3Mask, float32_t2 corner, float32_t2 axisDir, float32_t width, float32_t height)
-   {
-      if (!g_debugRecord)
-         return;
-      DebugDataBuffer[0].parallelogram.area = area;
-
-      // Store per-edge convex and N3 flags
-      DebugDataBuffer[0].parallelogram.n3Mask = n3Mask;
-      for (uint32_t i = 0; i < 4; i++)
-         DebugDataBuffer[0].parallelogram.edgeIsConvex[i] = (convexMask >> i) & 1u;
-
-      // Compute and store the 4 parallelogram corners in circle-space
-      float32_t2 perpDir = float32_t2(-axisDir.y, axisDir.x);
-      DebugDataBuffer[0].parallelogram.corners[0] = corner;
-      DebugDataBuffer[0].parallelogram.corners[1] = corner + width * axisDir;
-      DebugDataBuffer[0].parallelogram.corners[2] = corner + width * axisDir + height * perpDir;
-      DebugDataBuffer[0].parallelogram.corners[3] = corner + height * perpDir;
-   }
-
    static void recordPyramid(float32_t3 axis1, float32_t3 axis2, float32_t3 center, float32_t4 bounds, float32_t solidAngle, uint32_t bestEdge)
    {
       if (!g_debugRecord)
@@ -117,7 +98,6 @@ struct DebugRecorder
    static void recordClippedVertex(uint32_t slot, float32_t3 pos, uint32_t originalIndex) {}
    static void recordClipResult(uint32_t vertexCount, uint32_t clipMask, uint32_t clipCount, uint32_t rotatedClipMask, uint32_t rotateAmount, uint32_t positiveCount, bool wrapAround, uint32_t rotatedSil) {}
    static void recordTriangleFan(bool luneDetected, uint32_t count, float32_t totalWeight, float32_t solidAngles[5]) {}
-   static void recordParallelogram(float32_t area, uint32_t convexMask, uint32_t n3Mask, float32_t2 corner, float32_t2 axisDir, float32_t width, float32_t height) {}
    static void recordPyramid(float32_t3 axis1, float32_t3 axis2, float32_t3 center, float32_t4 bounds, float32_t solidAngle, uint32_t bestEdge) {}
    static void recordRay(uint32_t i, float32_t3 dir, float32_t pdf) {}
    static void recordFrameEnd(uint32_t3 region, uint32_t configIndex, uint32_t silSize, uint32_t silData, uint32_t vertexIndices[6], uint32_t validSampleCount, uint32_t sampleCount) {}

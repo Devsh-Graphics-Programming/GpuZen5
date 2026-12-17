@@ -53,7 +53,7 @@ struct AppArguments
 {
     bool headless; // set in onAppInitialized() for now
     bool benchmark; // --benchmark: run the Aggregator-driven bench then exit
-    std::string scene; // --scene=<file>: a scene under media/mitsuba/ditt/ instead of render_720p.xml
+    std::string scene; // --scene=<file>: a scene under media/mitsuba/ditt/ instead of render_1080p_smalllights.xml
 };
 
 // Minimal in-place parse for 40-PT-specific CLI flags. Bench-side flags
@@ -237,7 +237,7 @@ public:
         // TODO: tmp code
         {
             m_api->startCapture();
-            m_currentScenePath = (assetPath("mitsuba/ditt") / (m_args.scene.empty() ? std::string("render_720p.xml") : m_args.scene)).string();
+            m_currentScenePath = (assetPath("mitsuba/ditt") / (m_args.scene.empty() ? std::string("render_1080p_smalllights.xml") : m_args.scene)).string();
             m_currentScene = m_renderer->createScene(
                 { .load = m_sceneLoader->load({.relPath = m_currentScenePath, .workingDirectory = localOutputCWD }), .converter = nullptr });
             auto scene_daily_pt = m_currentScene;

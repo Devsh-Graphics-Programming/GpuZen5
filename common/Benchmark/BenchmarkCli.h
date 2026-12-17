@@ -99,7 +99,7 @@ inline ParsedArgs parseArgs(std::span<const std::string> argv, std::string defau
 
 inline void printHelp(nbl::system::ILogger* logger, std::string_view appName, std::string_view defaultOutputPath)
 {
-   benchLogFmt(logger, nbl::system::ILogger::ELL_INFO,
+   benchLogFmt(logger, nbl::system::ILogger::ELL_PERFORMANCE,
       "{} CLI:\n"
       "  --output PATH              write this run's report to PATH (default: {})\n"
       "  --baseline [LABEL=]PATH    load PATH as a baseline; LABEL becomes the column header ('vs LABEL').\n"

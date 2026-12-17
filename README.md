@@ -48,7 +48,7 @@ Executables go in `build/bin`. Add `--target <target>` to the command to build a
 | Example | CMake target | Description |
 | --- | --- | --- |
 | [Warpmap LTC demo](demos/warpmap/README.md) | `warpmap_demo` | Compare light-sampling methods with editable area lights and environment lighting. |
-| [Path Tracer](demos/pathtracer) | `pathtracer` | Render a Mitsuba scene with light-tree sampling. |
-| [Solid Angle Visualizer](demos/solid_angle_visualizer) | `solid_angle_visualizer` | Visualize solid-angle sampling for different shapes. |
-| [Sampler Benchmarks](demos/sampler_benchmarks) | `sampler_benchmarks` | Test and benchmark sampling algorithms. |
+| [Path Tracer](demos/pathtracer/README.md) | `pathtracer` | Render a Mitsuba scene with light-tree and OBB sampling. |
+| [Solid Angle Visualizer](demos/solid_angle_visualizer/README.md) | `solid_angle_visualizer` | Visualize solid-angle sampling for different shapes. |
+| [Sampler Benchmarks](demos/sampler_benchmarks/README.md) | `sampler_benchmarks` | Test and benchmark sampling algorithms. |
 | [BxDF Unit Tests](demos/bxdf_unit_tests) | `bxdf_unit_tests` | Test BSDF sampling and evaluation. |
