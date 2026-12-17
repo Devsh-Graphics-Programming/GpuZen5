@@ -14,9 +14,6 @@ NBL_CREATE_RESOURCE_ARCHIVE(
     NAMESPACE nbl::this_example::sampling_builtin
     BUILTINS spherical_mapping.hlsl)
 
-option(WARPMAP_CORNELL_BOX "Start warpmap in the Cornell box scene" ON)
-target_compile_definitions(warpmap_demo PRIVATE PT_CORNELL_BOX_DEFAULT=$<BOOL:${WARPMAP_CORNELL_BOX}>)
-
 set(PT_CACHE_ROOT "pipeline/cache" CACHE STRING
     "Relative cache root written to path_tracer.runtime.json next to the executable. Empty disables it and falls back to --pipeline-cache-dir or LocalAppData.")
 if(IS_ABSOLUTE "${PT_CACHE_ROOT}")
@@ -36,16 +33,18 @@ foreach(geometry IN ITEMS sphere triangle rectangle)
         if(rwmc)
             string(APPEND key ".rwmc")
         endif()
-        foreach(cornell IN ITEMS 0 1)
+        foreach(scene IN ITEMS 0 1 2)
             set(variant_key "${key}")
-            if(cornell)
+            if(scene EQUAL 1)
                 string(APPEND variant_key ".cornell")
+            elseif(scene EQUAL 2)
+                string(APPEND variant_key ".large")
             endif()
             string(APPEND PT_JSON
                 "{\"INPUT\":\"app_resources/hlsl/render.library.hlsl\","
                 "\"KEY\":\"${variant_key}\","
                 "\"COMPILE_OPTIONS\":[\"-DPT_LIGHT_${geometry_define}=1\","
-                "\"-DPATH_TRACER_USE_RWMC=${rwmc}\",\"-DPT_CORNELL_BOX=${cornell}\"]},")
+                "\"-DPATH_TRACER_USE_RWMC=${rwmc}\",\"-DPT_SCENE=${scene}\"]},")
         endforeach()
     endforeach()
 endforeach()

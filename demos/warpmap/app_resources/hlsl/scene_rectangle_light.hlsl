@@ -38,7 +38,7 @@ struct SceneRectangleLight : SceneBase
     Shape<scalar_type, PST_RECTANGLE> getRectangle(uint32_t idx)
     {
         assert(idx < RectangleCount);
-#if PT_CORNELL_BOX
+#if PT_SCENE != 0
         if (idx >= base_t::SCENE_LIGHT_COUNT)
             return base_t::scene_walls[idx - base_t::SCENE_LIGHT_COUNT];
 #endif

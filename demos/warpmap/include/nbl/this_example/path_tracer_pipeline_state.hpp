@@ -19,6 +19,8 @@ using pipeline_future_array_t = typename cached_pipeline_storage_traits_t::pipel
 using SRenderPipelineStorage = examples::common::SRenderPipelineStorage<ELG_COUNT, EPM_COUNT>;
 
 using SResolvePipelineState = examples::common::SResolvePipelineState;
+enum SceneIndex { Original, CornellBox, LargeAreaLight, SceneCount };
+
 struct SWarmupJob
 {
   enum class E_TYPE : uint8_t
@@ -31,7 +33,7 @@ struct SWarmupJob
   E_LIGHT_GEOMETRY geometry = {};
   bool rwmc = false;
   E_POLYGON_METHOD method = {};
-  bool cornellBox = false;
+  int scene = Original;
 };
 using SPipelineCacheState = examples::common::SPipelineCacheState<SWarmupJob>;
 using SStartupLogState = examples::common::SStartupLogState;

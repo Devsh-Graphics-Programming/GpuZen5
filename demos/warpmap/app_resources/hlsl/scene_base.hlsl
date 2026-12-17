@@ -9,8 +9,8 @@
 
 #if PATHTRACER_SCENE_BASE_EMIT_BODY
 
-#ifndef PT_CORNELL_BOX
-#define PT_CORNELL_BOX 0
+#ifndef PT_SCENE
+#define PT_SCENE 0
 #endif
 
 using namespace nbl;
@@ -24,7 +24,11 @@ struct SceneBase
     using light_type = Light<vector3_type>;
     using light_id_type = LightID;
 
-#if PT_CORNELL_BOX
+#if PT_SCENE == 2
+    NBL_CONSTEXPR_STATIC_INLINE uint32_t SCENE_SPHERE_COUNT = 4u;
+    NBL_CONSTEXPR_STATIC_INLINE uint32_t SCENE_WALL_COUNT = 1u;
+    NBL_CONSTEXPR_STATIC_INLINE uint32_t SCENE_BXDF_COUNT = 6u;
+#elif PT_SCENE == 1
     NBL_CONSTEXPR_STATIC_INLINE uint32_t SCENE_SPHERE_COUNT = 2u;
     NBL_CONSTEXPR_STATIC_INLINE uint32_t SCENE_WALL_COUNT = 5u;
     NBL_CONSTEXPR_STATIC_INLINE uint32_t SCENE_BXDF_COUNT = 6u;
@@ -38,7 +42,7 @@ struct SceneBase
     NBL_CONSTEXPR_STATIC_INLINE scalar_type SCENE_RADIUS = 200;
 
     static const Shape<scalar_type, PST_SPHERE> scene_spheres[SCENE_SPHERE_COUNT];
-#if PT_CORNELL_BOX
+#if PT_SCENE
     static const Shape<scalar_type, PST_RECTANGLE> scene_walls[SCENE_WALL_COUNT];
 #endif
 
@@ -69,7 +73,17 @@ struct SceneBase
     scalar_type getRadius() NBL_CONST_MEMBER_FUNC { return SCENE_RADIUS; }
 };
 
-#if PT_CORNELL_BOX
+#if PT_SCENE == 2
+const Shape<float, PST_SPHERE> SceneBase::scene_spheres[SCENE_SPHERE_COUNT] = {
+    Shape<float, PST_SPHERE>::create(float3(-1.8, 0.5, 0.5), 0.5, 1u, SceneBase::light_id_type::INVALID_ID),
+    Shape<float, PST_SPHERE>::create(float3(-0.6, 0.5, 0.5), 0.5, 2u, SceneBase::light_id_type::INVALID_ID),
+    Shape<float, PST_SPHERE>::create(float3( 0.6, 0.5, 0.5), 0.5, 3u, SceneBase::light_id_type::INVALID_ID),
+    Shape<float, PST_SPHERE>::create(float3( 1.8, 0.5, 0.5), 0.5, 4u, SceneBase::light_id_type::INVALID_ID)
+};
+const Shape<float, PST_RECTANGLE> SceneBase::scene_walls[SCENE_WALL_COUNT] = {
+    Shape<float, PST_RECTANGLE>::create(float3(-60, 0, -60), float3(0, 0, 120), float3(120, 0, 0), 0u, SceneBase::light_id_type::INVALID_ID)
+};
+#elif PT_SCENE == 1
 const Shape<float, PST_SPHERE> SceneBase::scene_spheres[SCENE_SPHERE_COUNT] = {
     Shape<float, PST_SPHERE>::create(float3(-0.45, 0.35, 0.35), 0.35, 3u, SceneBase::light_id_type::INVALID_ID),
     Shape<float, PST_SPHERE>::create(float3(0.45, 0.35, -0.3), 0.35, 4u, SceneBase::light_id_type::INVALID_ID)
@@ -100,7 +114,16 @@ const Shape<float, PST_SPHERE> SceneBase::scene_spheres[SCENE_SPHERE_COUNT] = {
 using spectral_t = vector<float, 3>;
 using bxdfnode_type = BxDFNode<spectral_t>;
 
-#if PT_CORNELL_BOX
+#if PT_SCENE == 2
+static const bxdfnode_type bxdfs[SceneBase::SCENE_BXDF_COUNT] = {
+    bxdfnode_type::create(MaterialType::CONDUCTOR, false, float2(0.045, 0.045), spectral_t(1,1,1), spectral_t(1.14, 1.6, 4.0)),
+    bxdfnode_type::create(MaterialType::DIFFUSE, false, float2(0,0), spectral_t(0.85, 0.10, 0.075)),
+    bxdfnode_type::create(MaterialType::CONDUCTOR, false, float2(0.6,0.6), spectral_t(1,1,1), spectral_t(1.45, 0.55, 4.8)),
+    bxdfnode_type::create(MaterialType::CONDUCTOR, false, float2(0.25,0.25), spectral_t(1,1,1), spectral_t(0.42, 2.8, 3.5)),
+    bxdfnode_type::create(MaterialType::CONDUCTOR, false, float2(0.04,0.04), spectral_t(1,1,1), spectral_t(0.42, 0.95, 5.5)),
+    bxdfnode_type::create(MaterialType::EMISSIVE, LightEminence)
+};
+#elif PT_SCENE == 1
 static const bxdfnode_type bxdfs[SceneBase::SCENE_BXDF_COUNT] = {
     bxdfnode_type::create(MaterialType::DIFFUSE, false, float2(0,0), spectral_t(0.73,0.73,0.73)),
     bxdfnode_type::create(MaterialType::DIFFUSE, false, float2(0,0), spectral_t(0.63,0.065,0.05)),
