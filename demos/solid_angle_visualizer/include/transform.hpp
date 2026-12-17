@@ -98,7 +98,7 @@ TransformReturnInfo EditTransform(float* cameraView, const float* cameraProjecti
 	float viewManipulateRight = io.DisplaySize.x;
 	float viewManipulateTop = 0;
 	bool isWindowHovered = false;
-	static ImGuiWindowFlags gizmoWindowFlags = 0;
+	static ImGuiWindowFlags gizmoWindowFlags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
 
 	/*
 		for the "useWindow" case we just render to a gui area,
@@ -135,7 +135,7 @@ TransformReturnInfo EditTransform(float* cameraView, const float* cameraProjecti
 		viewManipulateTop = cursorPos.y;
 
 		ImGuiWindow* window = ImGui::GetCurrentWindow();
-		gizmoWindowFlags = (isWindowHovered && ImGui::IsMouseHoveringRect(window->InnerRect.Min, window->InnerRect.Max) ? ImGuiWindowFlags_NoMove : 0);
+		gizmoWindowFlags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | (isWindowHovered && ImGui::IsMouseHoveringRect(window->InnerRect.Min, window->InnerRect.Max) ? ImGuiWindowFlags_NoMove : 0);
 	}
 	else
 	{
