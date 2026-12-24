@@ -66,6 +66,7 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+__pycache__/
 
 # demo run output, written to the working directory (demos/<name> when started from Visual Studio)
 imgui.ini

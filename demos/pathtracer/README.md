@@ -39,6 +39,23 @@ Every setup renders for one second: each light sampler with tree and alias selec
 
 `--baseline`, `--focus`, and the other [benchmark options](../sampler_benchmarks/README.md#command-line-options) work here too.
 
+## Viewing results
+
+`scripts/bench_viewer.py` lists the benchmark runs, scores each setup against a reference with FLIP and relative MSE, and shows every render next to its error maps.
+
+> **Disclaimer:** the viewer is a vibe-coded tool. It works for the runs behind the chapter, but it isn't polished or thoroughly tested, so expect rough edges.
+
+```
+pip install -r demos/pathtracer/scripts/requirements.txt
+python demos/pathtracer/scripts/bench_viewer.py [benchmarks folder]
+```
+
+It needs Python 3.10 or newer with tkinter (on Linux, install `python3-tk`). Without a folder it opens `./benchmarks`, then `build/bin/benchmarks`, then `demos/pathtracer/benchmarks`, whichever exists first.
+
+A run in `<prefix>_<date>_<time>` is scored against `<prefix>_reference` in the same folder. To render one, set `NBL_BENCH_SPP_SWEEP` to `2`, rebuild, and run `--benchmark`. It renders the OBB light tree at 16384 spp for each of `NBL_BENCH_REFERENCE_SEEDS` seeds (1 by default), so it takes a while. `3` adds a BxDF only reference; without it, BxDF only is scored against the Both one. Without any reference the viewer still shows renders and timings, and scores each setup against the others.
+
+In the viewer, the wheel zooms, dragging pans, and double-click fits. Left and Right flip between a render and its reference, N shows it denoised, G goes back to the previous setup, and F marks fireflies. Right-click opens the EXR or the run folder. Notes typed for a setup are saved to `notes.json` in its run folder.
+
 ## Build settings
 
 These live in `include/renderer/shaders/pt_config.hlsl`. Rebuild after changing one.
